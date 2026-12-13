@@ -41,7 +41,7 @@ try {
   await page.locator("#lrcFile").setInputFiles({
     name: "galaxy-test.lrc",
     mimeType: "text/plain",
-    buffer: Buffer.from("[00:00.00]Galaxy lyrics first line\n[00:01.00]Galaxy lyrics second line\n[00:02.00]Galaxy lyrics third line", "utf8")
+    buffer: Buffer.from("[00:00.00]Galaxy lyrics first line\n[00:01.00]Galaxy lyrics second line is intentionally much longer so the lyric stage must wrap the words cleanly across two centered lines without clipping or covering the equalizer\n[00:02.00]Galaxy lyrics third line", "utf8")
   });
   await page.waitForFunction(() => document.querySelector("#lrcFileName").textContent.includes("3 timed lines"));
   if (!(await page.locator("#audioPlayBtn").isEnabled())) throw new Error("Audio Play control did not enable after import.");
@@ -49,8 +49,20 @@ try {
   await page.locator("#lyricsColor").dispatchEvent("input");
   if ((await page.locator("#lyricsColorValue").innerText()).toUpperCase() !== "#FF77DD") throw new Error("Lyrics color picker did not update.");
   await page.locator("#lyricsAnimation").selectOption("soft");
+  await page.evaluate(() => {
+    window.__drawnLyricLines = [];
+    const originalFillText = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function(text, ...args) {
+      if (String(text).includes("Galaxy lyrics second line")) window.__drawnLyricLines.push(String(text));
+      return originalFillText.call(this, text, ...args);
+    };
+  });
   await page.locator("#audioPlayBtn").click();
   await page.waitForFunction(() => !document.querySelector("#audioPauseBtn").disabled, null, { timeout: 5000 });
+  await page.waitForFunction(() => document.querySelector("#karaokeAudio").currentTime > 1.25, null, { timeout: 5000 });
+  await page.waitForFunction(() => window.__drawnLyricLines && window.__drawnLyricLines.length >= 2, null, { timeout: 5000 });
+  const wrappedLines = await page.evaluate(() => [...new Set(window.__drawnLyricLines)]);
+  if (wrappedLines.length < 2) throw new Error("Long timed lyric was not wrapped into multiple centered lines.");
   await page.locator("#audioPauseBtn").click();
 
   const downloadPromise = page.waitForEvent("download", { timeout: 300000 });
