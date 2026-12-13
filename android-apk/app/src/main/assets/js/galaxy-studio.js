@@ -16,6 +16,8 @@
   const captionColorInput = document.getElementById("captionColor");
   const captionColorValue = document.getElementById("captionColorValue");
   const audioFileInput = document.getElementById("audioFile");
+  const builtInSongSelect = document.getElementById("builtInSong");
+  const builtInSongMeta = document.getElementById("builtInSongMeta");
   const lrcFileInput = document.getElementById("lrcFile");
   const audioElement = document.getElementById("karaokeAudio");
   const audioPlayBtn = document.getElementById("audioPlayBtn");
@@ -70,9 +72,69 @@
     audioPauseBtn.disabled = !playing;
     audioStopBtn.disabled = !audioElement.src;
   }
+  const builtInSongs = {
+    ilocano: { name: "TOYANG · Ilocano Version", audio: "songs/Ilocano/song.mp3", lyrics: "songs/Ilocano/lyrics.lrc" },
+    japanese: { name: "TOYANG · Japanese Version", audio: "songs/Japanese/song.mp3", lyrics: "songs/Japanese/lyrics.lrc" },
+    tagalog: { name: "TOYANG · Tagalog Version", audio: "songs/Tagalog/song.mp3", lyrics: "songs/Tagalog/lyrics.lrc" }
+  };
+  let builtInLoadToken = 0;
+
+  builtInSongSelect.addEventListener("change", async () => {
+    const song = builtInSongs[builtInSongSelect.value];
+    if (!song) return;
+
+    const token = ++builtInLoadToken;
+    audioElement.pause();
+    audioElement.currentTime = 0;
+
+    if (audioObjectUrl) {
+      URL.revokeObjectURL(audioObjectUrl);
+      audioObjectUrl = null;
+    }
+
+    lyricEntries = [];
+    lastLyricIndex = -1;
+    audioFileInput.value = "";
+    lrcFileInput.value = "";
+
+    audioElement.src = song.audio;
+    audioElement.load();
+    audioFileName.textContent = song.name;
+    lrcFileName.textContent = "Loading synchronized lyrics…";
+    builtInSongMeta.textContent = "Loading built-in MP3 and matching LRC…";
+    karaokeStatus.textContent = "Loading " + song.name + "…";
+    updateAudioButtons(false);
+
+    try {
+      const response = await fetch(song.lyrics);
+      if (!response.ok) throw new Error("Could not load LRC (" + response.status + ").");
+
+      const parsed = parseLrc(await response.text());
+      if (token !== builtInLoadToken) return;
+      if (!parsed.length) throw new Error("No valid timed lyrics found.");
+
+      lyricEntries = parsed;
+      lastLyricIndex = -1;
+      lrcFileName.textContent = song.name + " · " + parsed.length + " timed lines";
+      builtInSongMeta.textContent = "MP3 and " + parsed.length + " lyric entries ready.";
+      karaokeStatus.textContent = song.name + " loaded. Press Play when ready.";
+      updateAudioButtons(false);
+    } catch (error) {
+      if (token !== builtInLoadToken) return;
+      lyricEntries = [];
+      lrcFileName.textContent = "Built-in LRC failed to load";
+      builtInSongMeta.textContent = "Song loading error.";
+      karaokeStatus.textContent = "BUILT-IN SONG ERROR: " + error.message;
+      updateAudioButtons(false);
+    }
+  });
+
   audioFileInput.addEventListener("change", () => {
     const file = audioFileInput.files && audioFileInput.files[0];
     if (!file) return;
+    builtInLoadToken++;
+    builtInSongSelect.value = "";
+    builtInSongMeta.textContent = "Custom song selected.";
     if (audioObjectUrl) URL.revokeObjectURL(audioObjectUrl);
     audioObjectUrl = URL.createObjectURL(file);
     audioElement.src = audioObjectUrl;
