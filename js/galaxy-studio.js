@@ -196,40 +196,37 @@
       c.translate(270, 780 + lift);
       c.scale(pulse, pulse);
       c.translate(-270, -780);
-      c.shadowColor = "rgba(130,105,255,.55)";
-      c.shadowBlur = 24 + Math.sin(seconds * 2.5) * 7;
-      c.fillStyle = "rgba(8,10,30,.82)";
-      c.strokeStyle = "rgba(190,170,255,.92)";
-      c.lineWidth = 2;
-      roundedRect(c, 28, 642, 484, 278, 24);
-      c.fill();
-      c.stroke();
-      c.shadowBlur = 0;
-
-      const shimmer = .72 + Math.sin(seconds * 3.1) * .18;
+      // Fully transparent message overlay: no panel fill or border covers the galaxy.
       c.textAlign = "center";
-      c.fillStyle = "rgba(195,224,255," + shimmer + ")";
+      c.shadowColor = "#10132f";
+      c.shadowBlur = 9;
+      const shimmer = .72 + Math.sin(seconds * 3.1) * .18;
+      c.fillStyle = "rgba(210,232,255," + shimmer + ")";
       c.font = "bold 13px Georgia";
       c.fillText("✦  A MESSAGE AMONG THE STARS  ✦", 270, 675);
 
       c.shadowColor = "#c6a7ff";
-      c.shadowBlur = 16 + Math.sin(seconds * 2.8) * 5;
+      c.shadowBlur = 18 + Math.sin(seconds * 2.8) * 6;
       c.fillStyle = "#fff4d6";
       c.font = "bold 28px Georgia";
       c.fillText((caption || "With Love").slice(0, 32), 270, 718);
-      c.shadowBlur = 0;
 
-      c.fillStyle = "#d9ccff";
+      c.shadowColor = "#10132f";
+      c.shadowBlur = 11;
+      c.fillStyle = "#e5d9ff";
       c.font = "bold 19px Georgia";
       c.fillText(recipient.slice(0, 30), 270, 752);
 
-      c.fillStyle = "#f4efff";
+      c.fillStyle = "#ffffff";
       c.font = "17px Georgia";
       wrapText(c, message, 416).slice(0, 4).forEach((line, i) => c.fillText(line, 270, 790 + i * 23));
 
-      c.fillStyle = "#c9b7ff";
+      c.shadowColor = "#c9b7ff";
+      c.shadowBlur = 12;
+      c.fillStyle = "#e2d3ff";
       c.font = "italic 16px Georgia";
       c.fillText("With love, always  ♥", 270, 887);
+      c.shadowBlur = 0;
 
       // Small animated orbit sparkles decorate the message card.
       for (let i = 0; i < 6; i++) {
@@ -248,11 +245,6 @@
       c.restore();
     }
     c.fillStyle="#d9d2ff";c.font="italic 14px Georgia";c.fillText("Created with love by Asuncion",270,946);
-  }
-
-  function roundedRect(c,x,y,w,h,r){
-    c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);
-    c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();
   }
 
   function wrapText(c,text,maxWidth){
