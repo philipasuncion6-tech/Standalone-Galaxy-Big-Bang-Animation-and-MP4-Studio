@@ -223,17 +223,17 @@
   background.width=W; background.height=H;
   paintBackground(background.getContext("2d"));
 
-  function drawLyricsOverlay(c, seconds, audioTime, lyricsColor, animationStyle, frequencyData) {
-    if (!lyricEntries.length && !audioElement.src) return;
+  function drawLyricsOverlay(c, seconds, audioTime, lyricsColor, animationStyle, frequencyData, lyricsData = lyricEntries) {
+    if (!lyricsData.length && !audioElement.src) return;
     let index = -1;
-    for (let i = 0; i < lyricEntries.length; i++) {
-      if (lyricEntries[i].time <= audioTime) index = i;
+    for (let i = 0; i < lyricsData.length; i++) {
+      if (lyricsData[i].time <= audioTime) index = i;
       else break;
     }
     if (index !== lastLyricIndex) { lastLyricIndex = index; lyricChangeAt = seconds; }
-    const previous = index > 0 ? lyricEntries[index - 1].text : "";
-    const current = index >= 0 ? lyricEntries[index].text : (lyricEntries.length ? "♪  Get ready to sing  ♪" : "♪  Import LRC lyrics  ♪");
-    const next = index >= 0 && lyricEntries[index + 1] ? lyricEntries[index + 1].text : "";
+    const previous = index > 0 ? lyricsData[index - 1].text : "";
+    const current = index >= 0 ? lyricsData[index].text : (lyricsData.length ? "♪  Get ready to sing  ♪" : "♪  Import LRC lyrics  ♪");
+    const next = index >= 0 && lyricsData[index + 1] ? lyricsData[index + 1].text : "";
     const transition = Math.max(0, Math.min(1, (seconds - lyricChangeAt) / (animationStyle === "soft" ? .55 : .38)));
     const eased = 1 - Math.pow(1 - transition, 3);
     c.save();
@@ -282,7 +282,7 @@
     c.restore();
   }
 
-  function drawGalaxy(target, seconds, recipient, caption, message, fontStyle = "normal", fontAnimation = "none", captionColor = "#fff4d6", renderMode = "full", audioTime = 0, lyricsColor = "#8eeaff", animationStyle = "slide", frequencyData = null) {
+  function drawGalaxy(target, seconds, recipient, caption, message, fontStyle = "normal", fontAnimation = "none", captionColor = "#fff4d6", renderMode = "full", audioTime = 0, lyricsColor = "#8eeaff", animationStyle = "slide", frequencyData = null, lyricsData = lyricEntries) {
     const c=target;
     c.clearRect(0,0,W,H);
     c.fillStyle="#050817"; c.fillRect(0,0,W,H);
@@ -373,7 +373,7 @@
     c.font="italic 17px Georgia";c.fillText("A UNIVERSE OF POSSIBILITIES",270,83);
     c.shadowBlur=0;
 
-    drawLyricsOverlay(c, seconds, audioTime, lyricsColor, animationStyle, frequencyData);
+    drawLyricsOverlay(c, seconds, audioTime, lyricsColor, animationStyle, frequencyData, lyricsData);
 
     // Animated message panel is drawn into the canvas itself, so preview and MP4 match.
     const phase = seconds % 15;
@@ -515,9 +515,23 @@
     const exportLyricsColor = lyricsColorInput.value;
     const exportLyricsAnimation = lyricsAnimationInput.value;
     const hasAudio = Boolean(audioElement.src);
-    const exportDurationMs = hasAudio && Number.isFinite(audioElement.duration) && audioElement.duration > 0 ? audioElement.duration * 1000 : 15000;
+    let exportDurationMs = 15000;
 
     try{
+      if (hasAudio) {
+        if (audioElement.readyState < 1) {
+          await new Promise((resolve, reject) => {
+            const ready = () => { cleanup(); resolve(); };
+            const failed = () => { cleanup(); reject(new Error("The selected audio file could not be loaded.")); };
+            const cleanup = () => { audioElement.removeEventListener("loadedmetadata", ready); audioElement.removeEventListener("error", failed); };
+            audioElement.addEventListener("loadedmetadata", ready, {once:true});
+            audioElement.addEventListener("error", failed, {once:true});
+          });
+        }
+        if (Number.isFinite(audioElement.duration) && audioElement.duration > 0) exportDurationMs = audioElement.duration * 1000;
+      }
+      lastLyricIndex = -1;
+      lyricChangeAt = 0;
       status.textContent="Preparing your "+(mobile?"720p mobile":"1080p")+" Galaxy video...";
       if (selectedFontStyle === "graffiti") {
         await ensureGraffitiFont();
@@ -547,7 +561,7 @@
           const elapsed=now-start;
           if (audioAnalyser && audioFrequencyData) audioAnalyser.getByteFrequencyData(audioFrequencyData);
           const songTime = hasAudio ? audioElement.currentTime : elapsed / 1000;
-          drawGalaxy(rctx,elapsed/1000,recipient,caption,message,selectedFontStyle,selectedFontAnimation,selectedCaptionColor,mobile?"mobile":"full",songTime,exportLyricsColor,exportLyricsAnimation,audioFrequencyData);
+          drawGalaxy(rctx,elapsed/1000,recipient,caption,message,selectedFontStyle,selectedFontAnimation,selectedCaptionColor,mobile?"mobile":"full",songTime,exportLyricsColor,exportLyricsAnimation,audioFrequencyData,exportLyrics);
           progressBar.style.width=Math.min(65,Math.round(elapsed/exportDurationMs*6500)/100)+"%";
           if(elapsed<exportDurationMs&&recorder.state==="recording")requestAnimationFrame(frame);
           else if(recorder.state==="recording"){if(hasAudio)audioElement.pause();recorder.stop();resolve();}
