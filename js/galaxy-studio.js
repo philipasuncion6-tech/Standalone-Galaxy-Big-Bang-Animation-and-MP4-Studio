@@ -28,6 +28,11 @@
       messageInput.value = preset.message;
     }
   });
+  function syncFontAnimationControl() {
+    fontAnimationInput.disabled = fontStyleInput.value !== "graffiti";
+  }
+  fontStyleInput.addEventListener("change", syncFontAnimationControl);
+  syncFontAnimationControl();
   const W = 540, H = 960;
   let paused = false, animationFrame = 0, previewStart = performance.now();
 
@@ -324,6 +329,8 @@
     const recipient=document.getElementById("recipient").value.trim()||"Someone Special";
     const caption=captionInput.value.trim()||"With Love";
     const message=messageInput.value.trim()||"May your universe always shine with hope, love, and endless possibilities.";
+    const selectedFontStyle=fontStyleInput.value;
+    const selectedFontAnimation=fontAnimationInput.value;
     let stream=null,recorder=null,ffmpeg=null,stopped=false;
 
     try{
@@ -343,7 +350,7 @@
       await new Promise(resolve=>{
         function frame(now){
           const elapsed=now-start;
-          drawGalaxy(rctx,elapsed/1000,recipient,caption,message,fontStyleInput.value,fontAnimationInput.value,mobile?"mobile":"full");
+          drawGalaxy(rctx,elapsed/1000,recipient,caption,message,selectedFontStyle,selectedFontAnimation,mobile?"mobile":"full");
           progressBar.style.width=Math.min(65,Math.round(elapsed/15000*65))+"%";
           if(elapsed<15000&&recorder.state==="recording")requestAnimationFrame(frame);
           else if(recorder.state==="recording"){recorder.stop();resolve();}
