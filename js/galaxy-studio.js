@@ -13,6 +13,9 @@
   const messageInput = document.getElementById("message");
   const fontStyleInput = document.getElementById("fontStyle");
   const fontAnimationInput = document.getElementById("fontAnimation");
+  const captionColorInput = document.getElementById("captionColor");
+  const captionColorValue = document.getElementById("captionColorValue");
+  captionColorInput.addEventListener("input", () => { captionColorValue.textContent = captionColorInput.value.toUpperCase(); });
   const messagePresets = {
     love: {caption:"With Love", message:"May the stars remind you how special you are. You make my universe brighter every day. ❤️"},
     hello: {caption:"Hello, Gorgeous!", message:"Your smile lights up more than a thousand stars. Keep shining just as you are. ✨"},
@@ -103,7 +106,7 @@
   background.width=W; background.height=H;
   paintBackground(background.getContext("2d"));
 
-  function drawGalaxy(target, seconds, recipient, caption, message, fontStyle = "normal", fontAnimation = "none", renderMode = "full") {
+  function drawGalaxy(target, seconds, recipient, caption, message, fontStyle = "normal", fontAnimation = "none", captionColor = "#fff4d6", renderMode = "full") {
     const c=target;
     c.clearRect(0,0,W,H);
     c.fillStyle="#050817"; c.fillRect(0,0,W,H);
@@ -232,14 +235,10 @@
         c.lineJoin = "round";
         c.lineWidth = 5;
         c.strokeStyle = "#171027";
-        c.shadowColor = fontAnimation === "neon" ? "#32eaff" : "#ff4db8";
+        c.shadowColor = captionColor;
         c.shadowBlur = (fontAnimation === "none" ? 10 : 18) * neonPulse;
         c.strokeText(captionText, 0, 0);
-        const graffitiFill = c.createLinearGradient(-145, -18, 145, 12);
-        graffitiFill.addColorStop(0, "#fff16b");
-        graffitiFill.addColorStop(.48, "#ff72d2");
-        graffitiFill.addColorStop(1, "#65eaff");
-        c.fillStyle = graffitiFill;
+        c.fillStyle = captionColor;
         c.fillText(captionText, 0, 0);
         c.lineWidth = 1.2;
         c.strokeStyle = "rgba(255,255,255,.8)";
@@ -247,7 +246,7 @@
       } else {
         c.shadowColor = "#c6a7ff";
         c.shadowBlur = 18 + Math.sin(seconds * 2.8) * 6;
-        c.fillStyle = "#fff4d6";
+        c.fillStyle = captionColor;
         c.font = "bold 28px Georgia";
         c.fillText(captionText, 0, 0);
       }
@@ -304,7 +303,7 @@
       const recipient=document.getElementById("recipient").value.trim()||"Someone Special";
       const caption=captionInput.value.trim()||"With Love";
       const message=messageInput.value.trim()||"May your universe always shine with hope, love, and endless possibilities.";
-      drawGalaxy(ctx,(now-previewStart)/1000,recipient,caption,message,fontStyleInput.value,fontAnimationInput.value);
+      drawGalaxy(ctx,(now-previewStart)/1000,recipient,caption,message,fontStyleInput.value,fontAnimationInput.value,captionColorInput.value);
     }
     animationFrame=requestAnimationFrame(previewLoop);
   }
@@ -331,6 +330,7 @@
     const message=messageInput.value.trim()||"May your universe always shine with hope, love, and endless possibilities.";
     const selectedFontStyle=fontStyleInput.value;
     const selectedFontAnimation=fontAnimationInput.value;
+    const selectedCaptionColor=captionColorInput.value;
     let stream=null,recorder=null,ffmpeg=null,stopped=false;
 
     try{
@@ -350,7 +350,7 @@
       await new Promise(resolve=>{
         function frame(now){
           const elapsed=now-start;
-          drawGalaxy(rctx,elapsed/1000,recipient,caption,message,selectedFontStyle,selectedFontAnimation,mobile?"mobile":"full");
+          drawGalaxy(rctx,elapsed/1000,recipient,caption,message,selectedFontStyle,selectedFontAnimation,selectedCaptionColor,mobile?"mobile":"full");
           progressBar.style.width=Math.min(65,Math.round(elapsed/15000*65))+"%";
           if(elapsed<15000&&recorder.state==="recording")requestAnimationFrame(frame);
           else if(recorder.state==="recording"){recorder.stop();resolve();}
