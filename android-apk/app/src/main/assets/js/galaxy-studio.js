@@ -547,6 +547,51 @@
   pauseBtn.addEventListener("click",()=>{paused=true;pauseBtn.hidden=true;resumeBtn.hidden=false;});
   resumeBtn.addEventListener("click",()=>{paused=false;previewStart=performance.now();pauseBtn.hidden=false;resumeBtn.hidden=true;});
 
+  function saveMp4BlobToAndroid(blob) {
+    return new Promise((resolve, reject) => {
+      if (!window.AndroidBridge) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "Galaxy-Big-Bang-Love-Note.mp4";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        resolve();
+        return;
+      }
+      window.onAndroidMp4SaveReady = async (ready) => {
+        if (!ready) {
+          reject(new Error("MP4 save was cancelled or could not be opened."));
+          return;
+        }
+        try {
+          const chunkSize = 256 * 1024;
+          for (let offset = 0; offset < blob.size; offset += chunkSize) {
+            const bytes = new Uint8Array(await blob.slice(offset, offset + chunkSize).arrayBuffer());
+            let binary = "";
+            for (let i = 0; i < bytes.length; i += 32768) {
+              binary += String.fromCharCode(...bytes.subarray(i, Math.min(i + 32768, bytes.length)));
+            }
+            if (!window.AndroidBridge.writeMp4Chunk(btoa(binary))) {
+              throw new Error("Could not write the MP4 file to the selected location.");
+            }
+          }
+          window.AndroidBridge.finishMp4Save();
+        } catch (error) {
+          window.AndroidBridge.cancelMp4Save();
+          reject(error);
+        }
+      };
+      window.onAndroidMp4SaveFinished = (success) => {
+        if (success) resolve();
+        else reject(new Error("The MP4 file could not be saved."));
+      };
+      window.AndroidBridge.requestMp4Save("Galaxy-Big-Bang-Love-Note.mp4");
+    });
+  }
+
   exportBtn.addEventListener("click",async()=>{
     if(exportBtn.disabled)return;
     if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){
@@ -650,11 +695,10 @@
       await ffmpeg.exec(["-i","galaxy-input.webm","-map","0:v:0","-map","0:a?","-c:v","mpeg4","-b:v","4500k","-maxrate","5500k","-bufsize","9000k","-threads","1","-r","30","-pix_fmt","yuv420p","-c:a","aac","-b:a","192k","-movflags","+faststart","Galaxy-Big-Bang-Love-Note.mp4"]);
       const data=await ffmpeg.readFile("Galaxy-Big-Bang-Love-Note.mp4");
       const mp4Blob=new Blob([data],{type:"video/mp4"});
-      const url=URL.createObjectURL(mp4Blob);
-      const a=document.createElement("a");a.href=url;a.download="Galaxy-Big-Bang-Love-Note.mp4";
-      document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+      status.textContent = window.AndroidBridge ? "Choose where to save your Galaxy MP4..." : "Preparing your Galaxy MP4 download...";
+      await saveMp4BlobToAndroid(mp4Blob);
       progressBar.style.width="100%";
-      status.textContent="Galaxy MP4 is ready. Check your Downloads folder.";
+      status.textContent = window.AndroidBridge ? "Galaxy MP4 saved successfully." : "Galaxy MP4 is ready. Check your Downloads folder.";
       try{await ffmpeg.deleteFile("galaxy-input.webm");await ffmpeg.deleteFile("Galaxy-Big-Bang-Love-Note.mp4");}catch(e){}
     }catch(error){
       console.error(error);
