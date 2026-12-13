@@ -31,8 +31,21 @@
       messageInput.value = preset.message;
     }
   });
+  let graffitiFontPromise = null;
+  function ensureGraffitiFont() {
+    if (!document.fonts) return Promise.resolve([]);
+    if (!graffitiFontPromise) {
+      graffitiFontPromise = document.fonts.load('bold 31px "Bangers"').catch(error => {
+        console.warn("Graffiti font unavailable; using the built-in fallback.", error);
+        return [];
+      });
+    }
+    return graffitiFontPromise;
+  }
   function syncFontAnimationControl() {
-    fontAnimationInput.disabled = fontStyleInput.value !== "graffiti";
+    const graffitiSelected = fontStyleInput.value === "graffiti";
+    fontAnimationInput.disabled = !graffitiSelected;
+    if (graffitiSelected) ensureGraffitiFont();
   }
   fontStyleInput.addEventListener("change", syncFontAnimationControl);
   syncFontAnimationControl();
@@ -335,13 +348,9 @@
 
     try{
       status.textContent="Preparing your "+(mobile?"720p mobile":"1080p")+" Galaxy video...";
-      if (document.fonts) {
-        try {
-          await document.fonts.load('bold 31px "Bangers"');
-          await document.fonts.ready;
-        } catch (fontError) {
-          console.warn("Graffiti font unavailable; using the built-in fallback.", fontError);
-        }
+      if (selectedFontStyle === "graffiti") {
+        await ensureGraffitiFont();
+        if (document.fonts) await document.fonts.ready;
       }
       stream=render.captureStream(30);
       const mime=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(t=>MediaRecorder.isTypeSupported(t));
