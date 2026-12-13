@@ -292,7 +292,7 @@
 
     // Lyrics float directly over the galaxy background; no dark panel or shade.
 
-    if (previous) {
+    if (layout.previousLine) {
       c.globalAlpha = .38 * transition;
       c.fillStyle = "#cbd9f8";
       c.font = "italic 15px Georgia";
@@ -345,7 +345,7 @@
     c.shadowBlur = 9;
     c.fillRect(railX, railY, railWidth * lyricProgress, 2);
 
-    if (next) {
+    if (layout.nextLine) {
       c.globalAlpha = .68;
       c.shadowColor = "#020817";
       c.shadowBlur = 9;
