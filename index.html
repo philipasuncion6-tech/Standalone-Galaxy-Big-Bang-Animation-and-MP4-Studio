@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=3">
+  <link rel="stylesheet" href="css/style.css?v=4">
   <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/umd/index.js"></script>
 </head>
@@ -62,6 +62,11 @@
         <option value="normal">Normal Font</option>
         <option value="graffiti">Graffiti Font</option>
       </select>
+      <label for="captionColor">Caption font color</label>
+      <div class="color-picker-row">
+        <input id="captionColor" type="color" value="#fff4d6" aria-label="Choose caption font color">
+        <span id="captionColorValue">#FFF4D6</span>
+      </div>
       <label for="fontAnimation">Graffiti animation</label>
       <select id="fontAnimation">
         <option value="none">No Extra Animation</option>
@@ -85,6 +90,6 @@
 
     <footer>Created with imagination by <strong>Asuncion</strong></footer>
   </main>
-  <script src="js/galaxy-studio.js?v=4"></script>
+  <script src="js/galaxy-studio.js?v=5"></script>
 </body>
 </html>
