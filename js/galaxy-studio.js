@@ -335,7 +335,14 @@
 
     try{
       status.textContent="Preparing your "+(mobile?"720p mobile":"1080p")+" Galaxy video...";
-      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      if (document.fonts) {
+        try {
+          await document.fonts.load('bold 31px "Bangers"');
+          await document.fonts.ready;
+        } catch (fontError) {
+          console.warn("Graffiti font unavailable; using the built-in fallback.", fontError);
+        }
+      }
       stream=render.captureStream(30);
       const mime=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(t=>MediaRecorder.isTypeSupported(t));
       recorder=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);
