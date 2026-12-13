@@ -223,27 +223,65 @@
   background.width=W; background.height=H;
   paintBackground(background.getContext("2d"));
 
-  function drawLyricsOverlay(c, seconds, audioTime, lyricsColor, animationStyle, frequencyData, lyricsData = lyricEntries) {
-    if (!lyricsData.length && !audioElement.src) return;
-    let index = -1;
-    for (let i = 0; i < lyricsData.length; i++) {
-      if (lyricsData[i].time <= audioTime) index = i;
-      else break;
+  // Cache text layout per LRC array and active line. Text wrapping and
+  // measurement happen only when the active lyric changes, not on every frame.
+  const lyricLayoutCache = new WeakMap();
+  function getLyricLayout(c, lyricsData, index) {
+    let layouts = lyricLayoutCache.get(lyricsData);
+    if (!layouts) {
+      layouts = new Map();
+      lyricLayoutCache.set(lyricsData, layouts);
     }
-    if (index !== lastLyricIndex) { lastLyricIndex = index; lyricChangeAt = seconds; }
+    if (layouts.has(index)) return layouts.get(index);
+
     const previous = index > 0 ? lyricsData[index - 1].text : "";
     const current = index >= 0 ? lyricsData[index].text : (lyricsData.length ? "♪  Get ready to sing  ♪" : "♪  Import LRC lyrics  ♪");
     const nextEntry = index >= 0 ? lyricsData[index + 1] : lyricsData[0];
-    const next = index >= 0 && nextEntry ? nextEntry.text : (index < 0 && nextEntry ? nextEntry.text : "");
+    const next = nextEntry ? nextEntry.text : "";
+    c.save();
+    c.font = "bold 25px Georgia";
+    let currentLines = wrapText(c, current, 448).slice(0, 2);
+    if (currentLines.length > 1) {
+      c.font = "bold 21px Georgia";
+      currentLines = wrapText(c, current, 448).slice(0, 2);
+    }
+    const lineWidths = currentLines.map(line => c.measureText(line).width);
+    const layout = {
+      previousLine: previous ? wrapText(c, previous, 440)[0] || "" : "",
+      currentLines,
+      lineWidths,
+      totalWidth: Math.max(1, lineWidths.reduce((sum, width) => sum + width, 0)),
+      nextLine: next ? wrapText(c, next, 440)[0] || "" : ""
+    };
+    c.restore();
+    layouts.set(index, layout);
+    return layout;
+  }
+
+  function drawLyricsOverlay(c, seconds, audioTime, lyricsColor, animationStyle, frequencyData, lyricsData = lyricEntries) {
+    if (!lyricsData.length && !audioElement.src) return;
+    // Binary search keeps lyric lookup fast even for long LRC files.
+    let low = 0, high = lyricsData.length - 1, index = -1;
+    while (low <= high) {
+      const mid = (low + high) >> 1;
+      if (lyricsData[mid].time <= audioTime) {
+        index = mid;
+        low = mid + 1;
+      } else {
+        high = mid - 1;
+      }
+    }
+    if (index !== lastLyricIndex) { lastLyricIndex = index; lyricChangeAt = seconds; }
+    const layout = getLyricLayout(c, lyricsData, index);
     const transition = Math.max(0, Math.min(1, (seconds - lyricChangeAt) / (animationStyle === "soft" ? .62 : .42)));
     const eased = 1 - Math.pow(1 - transition, 3);
     const centerX = W / 2;
-    const currentLines = wrapText(c, current, 448).slice(0, 2);
+    const currentLines = layout.currentLines;
     const lineHeight = 29;
     const currentHeight = currentLines.length * lineHeight;
     const currentTop = 486 - currentHeight / 2 + 8;
-    const lineWidths = currentLines.map(line => c.measureText(line).width);
-    const totalWidth = Math.max(1, lineWidths.reduce((sum, width) => sum + width, 0));
+    const lineWidths = layout.lineWidths;
+    const totalWidth = layout.totalWidth;
     const nextTime = index >= 0 && nextEntry ? nextEntry.time : (index >= 0 ? lyricsData[index].time + 3.5 : 3.5);
     const currentTime = index >= 0 ? lyricsData[index].time : 0;
     const lyricProgress = index >= 0 ? Math.max(0, Math.min(1, (audioTime - currentTime) / Math.max(.35, nextTime - currentTime))) : 0;
@@ -260,7 +298,7 @@
       c.font = "italic 15px Georgia";
       c.shadowColor = "#020817";
       c.shadowBlur = 9;
-      c.fillText(wrapText(c, previous, 440)[0] || "", centerX, 430 - (1 - eased) * 22);
+      c.fillText(layout.previousLine, centerX, 430 - (1 - eased) * 22);
     }
 
     c.globalAlpha = .98;
@@ -313,7 +351,7 @@
       c.shadowBlur = 9;
       c.fillStyle = "#e3eaff";
       c.font = "italic 15px Georgia";
-      c.fillText(wrapText(c, next, 440)[0] || "", centerX, 574 + (1 - eased) * 14);
+      c.fillText(layout.nextLine, centerX, 574 + (1 - eased) * 14);
     }
     c.restore();
 
