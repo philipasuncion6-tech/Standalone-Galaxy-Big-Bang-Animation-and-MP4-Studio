@@ -8,6 +8,24 @@
   const exportBtn = document.getElementById("exportBtn");
   const status = document.getElementById("status");
   const progressBar = document.getElementById("progressBar");
+  const captionPreset = document.getElementById("captionPreset");
+  const captionInput = document.getElementById("caption");
+  const messageInput = document.getElementById("message");
+  const messagePresets = {
+    love: {caption:"With Love", message:"May the stars remind you how special you are. You make my universe brighter every day. ❤️"},
+    hello: {caption:"Hello, Gorgeous!", message:"Your smile lights up more than a thousand stars. Keep shining just as you are. ✨"},
+    goodnight: {caption:"Good Night", message:"May the quiet stars watch over you and bring you peaceful dreams tonight. 🌙"},
+    sweetdreams: {caption:"Sweet Dreams", message:"Close your eyes and let the universe wrap you in warmth, peace, and beautiful dreams. 💜"},
+    forever: {caption:"Forever Yours", message:"Across every galaxy and through every lifetime, you will always have a special place in my heart. ❤️"},
+    special: {caption:"A Special Message", message:"You are one of the brightest lights in my universe. Never forget how much you matter. ✨"}
+  };
+  captionPreset.addEventListener("change", () => {
+    const preset = messagePresets[captionPreset.value];
+    if (preset) {
+      captionInput.value = preset.caption;
+      messageInput.value = preset.message;
+    }
+  });
   const W = 540, H = 960;
   let paused = false, animationFrame = 0, previewStart = performance.now();
 
@@ -78,7 +96,7 @@
   background.width=W; background.height=H;
   paintBackground(background.getContext("2d"));
 
-  function drawGalaxy(target, seconds, recipient, message, includeNote) {
+  function drawGalaxy(target, seconds, recipient, caption, message) {
     const c=target;
     c.clearRect(0,0,W,H);
     c.fillStyle="#050817"; c.fillRect(0,0,W,H);
@@ -165,16 +183,68 @@
     c.font="italic 17px Georgia";c.fillText("A UNIVERSE OF POSSIBILITIES",270,83);
     c.shadowBlur=0;
 
-    if(includeNote && seconds>5){
-      const alpha=Math.min(1,(seconds-5)/1.5);
-      c.save();c.globalAlpha=alpha;c.shadowColor="rgba(0,0,0,.4)";c.shadowBlur=18;
-      c.fillStyle="rgba(237,235,255,.96)";c.strokeStyle="#a995ff";c.lineWidth=2.5;
-      roundedRect(c,28,690,484,224,20);c.fill();c.stroke();c.shadowBlur=0;
-      c.fillStyle="#6952a8";c.font="bold 15px Georgia";c.fillText("A LITTLE NOTE FOR YOU",270,721);
-      c.fillStyle="#342b58";c.font="bold 23px Georgia";c.fillText(recipient.slice(0,30),270,755);
-      c.font="17px Georgia";
-      wrapText(c,message,420).slice(0,4).forEach((line,i)=>c.fillText(line,270,790+i*25));
-      c.fillStyle="#6550a0";c.font="italic 16px Georgia";c.fillText("With love, always ♥",270,885);
+    // Animated message panel is drawn into the canvas itself, so preview and MP4 match.
+    const phase = seconds % 15;
+    const fadeIn = Math.max(0, Math.min(1, (phase - .7) / 1.1));
+    const fadeOut = Math.max(0, Math.min(1, (15 - phase) / .75));
+    const alpha = Math.min(fadeIn, fadeOut);
+    if (alpha > 0) {
+      const pulse = 1 + Math.sin(seconds * 2.2) * .012;
+      const lift = (1 - fadeIn) * 22;
+      c.save();
+      c.globalAlpha = alpha;
+      c.translate(270, 780 + lift);
+      c.scale(pulse, pulse);
+      c.translate(-270, -780);
+      c.shadowColor = "rgba(130,105,255,.55)";
+      c.shadowBlur = 24 + Math.sin(seconds * 2.5) * 7;
+      c.fillStyle = "rgba(8,10, thirty, .82)".replace("thirty", "30");
+      c.strokeStyle = "rgba(190,170,255,.92)";
+      c.lineWidth = 2;
+      roundedRect(c, 28, 642, 484, 278, 24);
+      c.fill();
+      c.stroke();
+      c.shadowBlur = 0;
+
+      const shimmer = .72 + Math.sin(seconds * 3.1) * .18;
+      c.textAlign = "center";
+      c.fillStyle = "rgba(195,224,255," + shimmer + ")";
+      c.font = "bold 13px Georgia";
+      c.fillText("✦  A MESSAGE AMONG THE STARS  ✦", 270, 675);
+
+      c.shadowColor = "#c6a7ff";
+      c.shadowBlur = 16 + Math.sin(seconds * 2.8) * 5;
+      c.fillStyle = "#fff4d6";
+      c.font = "bold 28px Georgia";
+      c.fillText((caption || "With Love").slice(0, 32), 270, 718);
+      c.shadowBlur = 0;
+
+      c.fillStyle = "#d9ccff";
+      c.font = "bold 19px Georgia";
+      c.fillText(recipient.slice(0, 30), 270, 752);
+
+      c.fillStyle = "#f4efff";
+      c.font = "17px Georgia";
+      wrapText(c, message, 416).slice(0, 4).forEach((line, i) => c.fillText(line, 270, 790 + i * 23));
+
+      c.fillStyle = "#c9b7ff";
+      c.font = "italic 16px Georgia";
+      c.fillText("With love, always  ♥", 270, 887);
+
+      // Small animated orbit sparkles decorate the message card.
+      for (let i = 0; i < 6; i++) {
+        const a = seconds * (.7 + i * .035) + i * Math.PI / 3;
+        const x = 270 + Math.cos(a) * 222;
+        const y = 780 + Math.sin(a) * 116;
+        const glow = .45 + .45 * Math.abs(Math.sin(seconds * 2 + i));
+        c.globalAlpha = alpha * glow;
+        c.fillStyle = i % 2 ? "#a8eaff" : "#ffe4a8";
+        c.shadowColor = c.fillStyle;
+        c.shadowBlur = 10;
+        c.beginPath();
+        c.arc(x, y, 2 + glow * 1.4, 0, Math.PI * 2);
+        c.fill();
+      }
       c.restore();
     }
     c.fillStyle="#d9d2ff";c.font="italic 14px Georgia";c.fillText("Created with love by Asuncion",270,946);
@@ -198,8 +268,9 @@
   function previewLoop(now){
     if(!paused){
       const recipient=document.getElementById("recipient").value.trim()||"Someone Special";
-      const message=document.getElementById("message").value.trim()||"May your universe always shine with hope, love, and endless possibilities.";
-      drawGalaxy(ctx,(now-previewStart)/1000,recipient,message,false);
+      const caption=captionInput.value.trim()||"With Love";
+      const message=messageInput.value.trim()||"May your universe always shine with hope, love, and endless possibilities.";
+      drawGalaxy(ctx,(now-previewStart)/1000,recipient,caption,message);
     }
     animationFrame=requestAnimationFrame(previewLoop);
   }
@@ -219,7 +290,8 @@
     const render=document.createElement("canvas");render.width=outW;render.height=outH;
     const rctx=render.getContext("2d");rctx.scale(scale,scale);
     const recipient=document.getElementById("recipient").value.trim()||"Someone Special";
-    const message=document.getElementById("message").value.trim()||"May your universe always shine with hope, love, and endless possibilities.";
+    const caption=captionInput.value.trim()||"With Love";
+    const message=messageInput.value.trim()||"May your universe always shine with hope, love, and endless possibilities.";
     let stream=null,recorder=null,ffmpeg=null,stopped=false;
 
     try{
@@ -238,7 +310,7 @@
       await new Promise(resolve=>{
         function frame(now){
           const elapsed=now-start;
-          drawGalaxy(rctx,elapsed/1000,recipient,message,true);
+          drawGalaxy(rctx,elapsed/1000,recipient,caption,message);
           progressBar.style.width=Math.min(65,Math.round(elapsed/15000*65))+"%";
           if(elapsed<15000&&recorder.state==="recording")requestAnimationFrame(frame);
           else if(recorder.state==="recording"){recorder.stop();resolve();}
@@ -268,7 +340,7 @@
       });
       status.textContent="Converting Galaxy animation to MP4...";
       await ffmpeg.writeFile("galaxy-input.webm",await fetchFile(webmBlob));
-      await ffmpeg.exec(["-i","galaxy-input.webm","-c:v","mpeg4","-q:v","5","-threads","1","-r","30","-pix_fmt","yuv420p","-movflags","+faststart","-an","Galaxy-Big-Bang-Love-Note.mp4"]);
+      await ffmpeg.exec(["-i","galaxy-input.webm","-c:v","mpeg4","-b:v","4500k","-maxrate","5500k","-bufsize","9000k","-threads","1","-r","30","-pix_fmt","yuv420p","-movflags","+faststart","-an","Galaxy-Big-Bang-Love-Note.mp4"]);
       const data=await ffmpeg.readFile("Galaxy-Big-Bang-Love-Note.mp4");
       const mp4Blob=new Blob([data],{type:"video/mp4"});
       const url=URL.createObjectURL(mp4Blob);
