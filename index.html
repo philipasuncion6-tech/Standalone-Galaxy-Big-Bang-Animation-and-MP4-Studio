@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#070817">
   <meta name="description" content="Create a living galaxy animation and export a personal cosmic memory as MP4.">
   <title>Galaxy Big Bang Animation & MP4 Studio</title>
-  <link rel="stylesheet" href="css/style.css?v=2">
+  <link rel="stylesheet" href="css/style.css?v=5">
   <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/umd/index.js"></script>
 </head>
@@ -54,6 +54,22 @@
       </select>
       <label for="caption">Animated caption</label>
       <input id="caption" maxlength="48" value="With Love" placeholder="Hello, Gorgeous!">
+      <label for="fontStyle">Caption font style</label>
+      <select id="fontStyle">
+        <option value="normal">Normal Font</option>
+        <option value="graffiti">Graffiti Font</option>
+      </select>
+      <label for="captionColor">Caption font color</label>
+      <div class="color-picker-row">
+        <input id="captionColor" type="color" value="#fff4d6" aria-label="Choose caption font color">
+        <span id="captionColorValue">#FFF4D6</span>
+      </div>
+      <label for="fontAnimation">Graffiti animation</label>
+      <select id="fontAnimation">
+        <option value="none">No Extra Animation</option>
+        <option value="bounce">Graffiti Bounce</option>
+        <option value="neon">Neon Glow Pulse</option>
+      </select>
       <label for="message">Personal note</label>
       <textarea id="message" maxlength="240" rows="4" placeholder="May your universe always shine with hope, love, and endless possibilities.">May the stars remind you how special you are. You make my universe brighter every day. ❤️</textarea>
       <p class="helper">Your caption and note animate over the Galaxy in the live preview and are burned into every matching MP4 frame.</p>
@@ -71,6 +87,6 @@
 
     <footer>Created with imagination by <strong>Asuncion</strong></footer>
   </main>
-  <script src="js/galaxy-studio.js?v=2"></script>
+  <script src="js/galaxy-studio.js?v=5"></script>
 </body>
 </html>

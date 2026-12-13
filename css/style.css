@@ -42,3 +42,14 @@ footer strong{color:#d4c5ff}
 
 select{width:100%;border:1px solid #62588e;background:#090c20;color:#fff;padding:13px 14px;border-radius:12px;font:inherit;font-size:14px;outline:none;appearance:none}
 select:focus{border-color:#b3a0ff;box-shadow:0 0 0 3px #9d83ff22}
+
+/* Caption font-style controls */
+#fontStyle,#fontAnimation{margin-bottom:2px}
+
+select:disabled{opacity:.48;cursor:not-allowed}
+
+
+/* Custom caption color picker */
+.color-picker-row{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:7px 12px;border:1px solid #62588e;border-radius:12px;background:#090c20}
+#captionColor{width:52px;height:36px;min-width:52px;padding:3px;border:1px solid #8171c9;border-radius:8px;background:#17132c;cursor:pointer}
+#captionColorValue{font:600 12px ui-monospace,monospace;letter-spacing:1px;color:#d9d3f5}

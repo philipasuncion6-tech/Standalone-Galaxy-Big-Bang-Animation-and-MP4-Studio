@@ -11,6 +11,11 @@
   const captionPreset = document.getElementById("captionPreset");
   const captionInput = document.getElementById("caption");
   const messageInput = document.getElementById("message");
+  const fontStyleInput = document.getElementById("fontStyle");
+  const fontAnimationInput = document.getElementById("fontAnimation");
+  const captionColorInput = document.getElementById("captionColor");
+  const captionColorValue = document.getElementById("captionColorValue");
+  captionColorInput.addEventListener("input", () => { captionColorValue.textContent = captionColorInput.value.toUpperCase(); });
   const messagePresets = {
     love: {caption:"With Love", message:"May the stars remind you how special you are. You make my universe brighter every day. ❤️"},
     hello: {caption:"Hello, Gorgeous!", message:"Your smile lights up more than a thousand stars. Keep shining just as you are. ✨"},
@@ -26,6 +31,31 @@
       messageInput.value = preset.message;
     }
   });
+  let graffitiFontPromise = null;
+  function ensureGraffitiFont() {
+    if (!document.fonts) return Promise.resolve([]);
+    if (!graffitiFontPromise) {
+      graffitiFontPromise = new Promise(resolve => {
+        const fontLink = document.createElement("link");
+        fontLink.rel = "stylesheet";
+        fontLink.href = "https://fonts.googleapis.com/css2?family=Bangers&display=swap";
+        fontLink.onload = () => document.fonts.load('bold 31px "Bangers"').then(resolve).catch(() => resolve([]));
+        fontLink.onerror = () => {
+          console.warn("Graffiti font unavailable; using the built-in fallback.");
+          resolve([]);
+        };
+        document.head.appendChild(fontLink);
+      });
+    }
+    return graffitiFontPromise;
+  }
+  function syncFontAnimationControl() {
+    const graffitiSelected = fontStyleInput.value === "graffiti";
+    fontAnimationInput.disabled = !graffitiSelected;
+    if (graffitiSelected) ensureGraffitiFont();
+  }
+  fontStyleInput.addEventListener("change", syncFontAnimationControl);
+  syncFontAnimationControl();
   const W = 540, H = 960;
   let paused = false, animationFrame = 0, previewStart = performance.now();
 
@@ -96,7 +126,7 @@
   background.width=W; background.height=H;
   paintBackground(background.getContext("2d"));
 
-  function drawGalaxy(target, seconds, recipient, caption, message, renderMode = "full") {
+  function drawGalaxy(target, seconds, recipient, caption, message, fontStyle = "normal", fontAnimation = "none", captionColor = "#fff4d6", renderMode = "full") {
     const c=target;
     c.clearRect(0,0,W,H);
     c.fillStyle="#050817"; c.fillRect(0,0,W,H);
@@ -209,11 +239,38 @@
       c.font = "bold 13px Georgia";
       c.fillText("✦  A MESSAGE AMONG THE STARS  ✦", 270, 675);
 
-      c.shadowColor = "#c6a7ff";
-      c.shadowBlur = 18 + Math.sin(seconds * 2.8) * 6;
-      c.fillStyle = "#fff4d6";
-      c.font = "bold 28px Georgia";
-      c.fillText((caption || "With Love").slice(0, 32), 270, 718);
+      const captionText = (caption || "With Love").slice(0, 32);
+      const graffiti = fontStyle === "graffiti";
+      const bounce = graffiti && fontAnimation === "bounce" ? Math.sin(seconds * 5.2) * 5 : 0;
+      const neonPulse = graffiti && fontAnimation === "neon" ? .55 + Math.abs(Math.sin(seconds * 3.4)) * .9 : 1;
+      c.save();
+      c.translate(270, 718 + bounce);
+      if (graffiti && fontAnimation === "bounce") c.rotate(Math.sin(seconds * 2.6) * .025);
+      c.textAlign = "center";
+      c.font = graffiti ? 'bold 31px "Bangers", Impact, sans-serif' : "bold 28px Georgia";
+      const captionWidth = c.measureText(captionText).width;
+      const captionScale = captionWidth > 470 ? 470 / captionWidth : 1;
+      c.scale(captionScale, 1);
+      if (graffiti) {
+        c.lineJoin = "round";
+        c.lineWidth = 5;
+        c.strokeStyle = "#171027";
+        c.shadowColor = captionColor;
+        c.shadowBlur = (fontAnimation === "none" ? 10 : 18) * neonPulse;
+        c.strokeText(captionText, 0, 0);
+        c.fillStyle = captionColor;
+        c.fillText(captionText, 0, 0);
+        c.lineWidth = 1.2;
+        c.strokeStyle = "rgba(255,255,255,.8)";
+        c.strokeText(captionText, 0, 0);
+      } else {
+        c.shadowColor = "#c6a7ff";
+        c.shadowBlur = 18 + Math.sin(seconds * 2.8) * 6;
+        c.fillStyle = captionColor;
+        c.font = "bold 28px Georgia";
+        c.fillText(captionText, 0, 0);
+      }
+      c.restore();
 
       c.shadowColor = "#10132f";
       c.shadowBlur = 11;
@@ -266,7 +323,7 @@
       const recipient=document.getElementById("recipient").value.trim()||"Someone Special";
       const caption=captionInput.value.trim()||"With Love";
       const message=messageInput.value.trim()||"May your universe always shine with hope, love, and endless possibilities.";
-      drawGalaxy(ctx,(now-previewStart)/1000,recipient,caption,message);
+      drawGalaxy(ctx,(now-previewStart)/1000,recipient,caption,message,fontStyleInput.value,fontAnimationInput.value,captionColorInput.value);
     }
     animationFrame=requestAnimationFrame(previewLoop);
   }
@@ -291,10 +348,17 @@
     const recipient=document.getElementById("recipient").value.trim()||"Someone Special";
     const caption=captionInput.value.trim()||"With Love";
     const message=messageInput.value.trim()||"May your universe always shine with hope, love, and endless possibilities.";
+    const selectedFontStyle=fontStyleInput.value;
+    const selectedFontAnimation=fontAnimationInput.value;
+    const selectedCaptionColor=captionColorInput.value;
     let stream=null,recorder=null,ffmpeg=null,stopped=false;
 
     try{
       status.textContent="Preparing your "+(mobile?"720p mobile":"1080p")+" Galaxy video...";
+      if (selectedFontStyle === "graffiti") {
+        await ensureGraffitiFont();
+        if (document.fonts) await document.fonts.ready;
+      }
       stream=render.captureStream(30);
       const mime=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(t=>MediaRecorder.isTypeSupported(t));
       recorder=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);
@@ -309,7 +373,7 @@
       await new Promise(resolve=>{
         function frame(now){
           const elapsed=now-start;
-          drawGalaxy(rctx,elapsed/1000,recipient,caption,message,mobile?"mobile":"full");
+          drawGalaxy(rctx,elapsed/1000,recipient,caption,message,selectedFontStyle,selectedFontAnimation,selectedCaptionColor,mobile?"mobile":"full");
           progressBar.style.width=Math.min(65,Math.round(elapsed/15000*65))+"%";
           if(elapsed<15000&&recorder.state==="recording")requestAnimationFrame(frame);
           else if(recorder.state==="recording"){recorder.stop();resolve();}
