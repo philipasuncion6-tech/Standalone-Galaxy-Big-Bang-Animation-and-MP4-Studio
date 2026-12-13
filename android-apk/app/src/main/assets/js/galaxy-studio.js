@@ -223,28 +223,67 @@
   background.width=W; background.height=H;
   paintBackground(background.getContext("2d"));
 
-  function drawLyricsOverlay(c, seconds, audioTime, lyricsColor, animationStyle, frequencyData, lyricsData = lyricEntries) {
-    if (!lyricsData.length && !audioElement.src) return;
-    let index = -1;
-    for (let i = 0; i < lyricsData.length; i++) {
-      if (lyricsData[i].time <= audioTime) index = i;
-      else break;
+  // Cache text layout per LRC array and active line. Text wrapping and
+  // measurement happen only when the active lyric changes, not on every frame.
+  const lyricLayoutCache = new WeakMap();
+  function getLyricLayout(c, lyricsData, index) {
+    let layouts = lyricLayoutCache.get(lyricsData);
+    if (!layouts) {
+      layouts = new Map();
+      lyricLayoutCache.set(lyricsData, layouts);
     }
-    if (index !== lastLyricIndex) { lastLyricIndex = index; lyricChangeAt = seconds; }
+    if (layouts.has(index)) return layouts.get(index);
+
     const previous = index > 0 ? lyricsData[index - 1].text : "";
     const current = index >= 0 ? lyricsData[index].text : (lyricsData.length ? "♪  Get ready to sing  ♪" : "♪  Import LRC lyrics  ♪");
     const nextEntry = index >= 0 ? lyricsData[index + 1] : lyricsData[0];
-    const next = index >= 0 && nextEntry ? nextEntry.text : (index < 0 && nextEntry ? nextEntry.text : "");
+    const next = nextEntry ? nextEntry.text : "";
+    c.save();
+    c.font = "bold 25px Georgia";
+    let currentLines = wrapText(c, current, 448).slice(0, 2);
+    if (currentLines.length > 1) {
+      c.font = "bold 21px Georgia";
+      currentLines = wrapText(c, current, 448).slice(0, 2);
+    }
+    const lineWidths = currentLines.map(line => c.measureText(line).width);
+    const layout = {
+      previousLine: previous ? wrapText(c, previous, 440)[0] || "" : "",
+      currentLines,
+      lineWidths,
+      totalWidth: Math.max(1, lineWidths.reduce((sum, width) => sum + width, 0)),
+      nextLine: next ? wrapText(c, next, 440)[0] || "" : ""
+    };
+    c.restore();
+    layouts.set(index, layout);
+    return layout;
+  }
+
+  function drawLyricsOverlay(c, seconds, audioTime, lyricsColor, animationStyle, frequencyData, lyricsData = lyricEntries) {
+    if (!lyricsData.length && !audioElement.src) return;
+    // Binary search keeps lyric lookup fast even for long LRC files.
+    let low = 0, high = lyricsData.length - 1, index = -1;
+    while (low <= high) {
+      const mid = (low + high) >> 1;
+      if (lyricsData[mid].time <= audioTime) {
+        index = mid;
+        low = mid + 1;
+      } else {
+        high = mid - 1;
+      }
+    }
+    if (index !== lastLyricIndex) { lastLyricIndex = index; lyricChangeAt = seconds; }
+    const layout = getLyricLayout(c, lyricsData, index);
     const transition = Math.max(0, Math.min(1, (seconds - lyricChangeAt) / (animationStyle === "soft" ? .62 : .42)));
     const eased = 1 - Math.pow(1 - transition, 3);
     const centerX = W / 2;
-    const currentLines = wrapText(c, current, 448).slice(0, 2);
+    const currentLines = layout.currentLines;
     const lineHeight = 29;
     const currentHeight = currentLines.length * lineHeight;
     const currentTop = 486 - currentHeight / 2 + 8;
-    const lineWidths = currentLines.map(line => c.measureText(line).width);
-    const totalWidth = Math.max(1, lineWidths.reduce((sum, width) => sum + width, 0));
-    const nextTime = index >= 0 && nextEntry ? nextEntry.time : (index >= 0 ? lyricsData[index].time + 3.5 : 3.5);
+    const lineWidths = layout.lineWidths;
+    const totalWidth = layout.totalWidth;
+    const nextEntry = index >= 0 ? lyricsData[index + 1] : null;
+    const nextTime = nextEntry ? nextEntry.time : (index >= 0 ? lyricsData[index].time + 3.5 : 3.5);
     const currentTime = index >= 0 ? lyricsData[index].time : 0;
     const lyricProgress = index >= 0 ? Math.max(0, Math.min(1, (audioTime - currentTime) / Math.max(.35, nextTime - currentTime))) : 0;
     let consumedWidth = 0;
@@ -254,13 +293,13 @@
 
     // Lyrics float directly over the galaxy background; no dark panel or shade.
 
-    if (previous) {
+    if (layout.previousLine) {
       c.globalAlpha = .38 * transition;
       c.fillStyle = "#cbd9f8";
       c.font = "italic 15px Georgia";
       c.shadowColor = "#020817";
       c.shadowBlur = 9;
-      c.fillText(wrapText(c, previous, 440)[0] || "", centerX, 430 - (1 - eased) * 22);
+      c.fillText(layout.previousLine, centerX, 430 - (1 - eased) * 22);
     }
 
     c.globalAlpha = .98;
@@ -307,13 +346,13 @@
     c.shadowBlur = 9;
     c.fillRect(railX, railY, railWidth * lyricProgress, 2);
 
-    if (next) {
+    if (layout.nextLine) {
       c.globalAlpha = .68;
       c.shadowColor = "#020817";
       c.shadowBlur = 9;
       c.fillStyle = "#e3eaff";
       c.font = "italic 15px Georgia";
-      c.fillText(wrapText(c, next, 440)[0] || "", centerX, 574 + (1 - eased) * 14);
+      c.fillText(layout.nextLine, centerX, 574 + (1 - eased) * 14);
     }
     c.restore();
 
@@ -547,51 +586,6 @@
   pauseBtn.addEventListener("click",()=>{paused=true;pauseBtn.hidden=true;resumeBtn.hidden=false;});
   resumeBtn.addEventListener("click",()=>{paused=false;previewStart=performance.now();pauseBtn.hidden=false;resumeBtn.hidden=true;});
 
-  function saveMp4BlobToAndroid(blob) {
-    return new Promise((resolve, reject) => {
-      if (!window.AndroidBridge) {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "Galaxy-Big-Bang-Love-Note.mp4";
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 60000);
-        resolve();
-        return;
-      }
-      window.onAndroidMp4SaveReady = async (ready) => {
-        if (!ready) {
-          reject(new Error("MP4 save was cancelled or could not be opened."));
-          return;
-        }
-        try {
-          const chunkSize = 256 * 1024;
-          for (let offset = 0; offset < blob.size; offset += chunkSize) {
-            const bytes = new Uint8Array(await blob.slice(offset, offset + chunkSize).arrayBuffer());
-            let binary = "";
-            for (let i = 0; i < bytes.length; i += 32768) {
-              binary += String.fromCharCode(...bytes.subarray(i, Math.min(i + 32768, bytes.length)));
-            }
-            if (!window.AndroidBridge.writeMp4Chunk(btoa(binary))) {
-              throw new Error("Could not write the MP4 file to the selected location.");
-            }
-          }
-          window.AndroidBridge.finishMp4Save();
-        } catch (error) {
-          window.AndroidBridge.cancelMp4Save();
-          reject(error);
-        }
-      };
-      window.onAndroidMp4SaveFinished = (success) => {
-        if (success) resolve();
-        else reject(new Error("The MP4 file could not be saved."));
-      };
-      window.AndroidBridge.requestMp4Save("Galaxy-Big-Bang-Love-Note.mp4");
-    });
-  }
-
   exportBtn.addEventListener("click",async()=>{
     if(exportBtn.disabled)return;
     if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){
@@ -695,10 +689,11 @@
       await ffmpeg.exec(["-i","galaxy-input.webm","-map","0:v:0","-map","0:a?","-c:v","mpeg4","-b:v","4500k","-maxrate","5500k","-bufsize","9000k","-threads","1","-r","30","-pix_fmt","yuv420p","-c:a","aac","-b:a","192k","-movflags","+faststart","Galaxy-Big-Bang-Love-Note.mp4"]);
       const data=await ffmpeg.readFile("Galaxy-Big-Bang-Love-Note.mp4");
       const mp4Blob=new Blob([data],{type:"video/mp4"});
-      status.textContent = window.AndroidBridge ? "Choose where to save your Galaxy MP4..." : "Preparing your Galaxy MP4 download...";
-      await saveMp4BlobToAndroid(mp4Blob);
+      const url=URL.createObjectURL(mp4Blob);
+      const a=document.createElement("a");a.href=url;a.download="Galaxy-Big-Bang-Love-Note.mp4";
+      document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
       progressBar.style.width="100%";
-      status.textContent = window.AndroidBridge ? "Galaxy MP4 saved successfully." : "Galaxy MP4 is ready. Check your Downloads folder.";
+      status.textContent="Galaxy MP4 is ready. Check your Downloads folder.";
       try{await ffmpeg.deleteFile("galaxy-input.webm");await ffmpeg.deleteFile("Galaxy-Big-Bang-Love-Note.mp4");}catch(e){}
     }catch(error){
       console.error(error);
