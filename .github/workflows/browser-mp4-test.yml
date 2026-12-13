@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [feature/graffiti-font-animation]
+    branches: [feature/graffiti-font-animation, feature/videoke-audio-lrc]
   workflow_dispatch:
 
 permissions:
@@ -35,6 +35,8 @@ jobs:
           test -s assets/ffmpeg-core-esm.js
           test -s assets/ffmpeg-core-esm.wasm
           test -s assets/814.ffmpeg.js
+      - name: Check JavaScript syntax
+        run: node --check js/galaxy-studio.js
       - name: Start local site
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/galaxy-http.log 2>&1 &
