@@ -277,6 +277,9 @@
       status.textContent="This browser does not support video recording.";return;
     }
     exportBtn.disabled=true;progressBar.style.width="0%";
+    // Avoid competing with the live preview while recording on mobile devices.
+    const previewWasPaused = paused;
+    paused = true;
     const mobile=window.matchMedia("(max-width:600px), (pointer:coarse)").matches;
     const outW=mobile?720:1080,outH=mobile?1280:1920,scale=outW/W;
     const render=document.createElement("canvas");render.width=outW;render.height=outH;
@@ -348,6 +351,8 @@
       if(recorder&&recorder.state==="recording")recorder.stop();
       if(stream)stream.getTracks().forEach(track=>track.stop());
       if(ffmpeg){try{ffmpeg.terminate();}catch(e){}}
+      paused = previewWasPaused;
+      if (!previewWasPaused) previewStart = performance.now();
       exportBtn.disabled=false;
     }
   });
