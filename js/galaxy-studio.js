@@ -260,7 +260,7 @@
           status.textContent="MP4 conversion: "+pct+"%";
         }
       });
-      const base="https://philipasuncion6-tech.github.io/AUTUMN-TREE-LOVE-NOTE-STUDIO/assets/";
+      const base=new URL("assets/",document.baseURI).href;
       await ffmpeg.load({
         coreURL:base+"ffmpeg-core-esm.js",
         wasmURL:base+"ffmpeg-core-esm.wasm",
