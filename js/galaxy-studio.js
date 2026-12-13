@@ -233,7 +233,7 @@
     if (index !== lastLyricIndex) { lastLyricIndex = index; lyricChangeAt = seconds; }
     const previous = index > 0 ? lyricsData[index - 1].text : "";
     const current = index >= 0 ? lyricsData[index].text : (lyricsData.length ? "♪  Get ready to sing  ♪" : "♪  Import LRC lyrics  ♪");
-    const next = index >= 0 && lyricsData[index + 1] ? lyricsData[index + 1].text : "";
+    const next = index >= 0 && lyricsData[index + 1] ? lyricsData[index + 1].text : (index < 0 && lyricsData[0] ? lyricsData[0].text : "");
     const transition = Math.max(0, Math.min(1, (seconds - lyricChangeAt) / (animationStyle === "soft" ? .55 : .38)));
     const eased = 1 - Math.pow(1 - transition, 3);
     c.save();
