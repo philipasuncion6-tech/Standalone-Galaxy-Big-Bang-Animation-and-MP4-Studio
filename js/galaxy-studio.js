@@ -282,7 +282,8 @@
     const currentTop = 486 - currentHeight / 2 + 8;
     const lineWidths = layout.lineWidths;
     const totalWidth = layout.totalWidth;
-    const nextTime = index >= 0 && nextEntry ? nextEntry.time : (index >= 0 ? lyricsData[index].time + 3.5 : 3.5);
+    const nextEntry = index >= 0 ? lyricsData[index + 1] : null;
+    const nextTime = nextEntry ? nextEntry.time : (index >= 0 ? lyricsData[index].time + 3.5 : 3.5);
     const currentTime = index >= 0 ? lyricsData[index].time : 0;
     const lyricProgress = index >= 0 ? Math.max(0, Math.min(1, (audioTime - currentTime) / Math.max(.35, nextTime - currentTime))) : 0;
     let consumedWidth = 0;
