@@ -252,14 +252,7 @@
     c.textAlign = "center";
     c.lineJoin = "round";
 
-    // A subtle glass-like lyric stage keeps words readable without hiding the galaxy.
-    const panel = c.createLinearGradient(0, 438, 0, 558);
-    panel.addColorStop(0, "rgba(7,13,37,0)");
-    panel.addColorStop(.22, "rgba(7,13,37,.58)");
-    panel.addColorStop(.78, "rgba(7,13,37,.58)");
-    panel.addColorStop(1, "rgba(7,13,37,0)");
-    c.fillStyle = panel;
-    c.fillRect(24, 438, W - 48, 120);
+    // Lyrics float directly over the galaxy background; no dark panel or shade.
 
     if (previous) {
       c.globalAlpha = .38 * transition;
