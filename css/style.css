@@ -39,3 +39,6 @@ footer{text-align:center;color:#8f89ad;font-size:12px;padding:14px}
 footer strong{color:#d4c5ff}
 [hidden]{display:none!important}
 @media(min-width:650px){body{padding-top:36px}.studio-panel,.message-panel,.export-panel{padding:26px}.preview-frame{width:340px}}
+
+select{width:100%;border:1px solid #62588e;background:#090c20;color:#fff;padding:13px 14px;border-radius:12px;font:inherit;font-size:14px;outline:none;appearance:none}
+select:focus{border-color:#b3a0ff;box-shadow:0 0 0 3px #9d83ff22}

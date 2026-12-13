@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#070817">
   <meta name="description" content="Create a living galaxy animation and export a personal cosmic memory as MP4.">
   <title>Galaxy Big Bang Animation & MP4 Studio</title>
-  <link rel="stylesheet" href="css/style.css?v=1">
+  <link rel="stylesheet" href="css/style.css?v=2">
   <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/umd/index.js"></script>
 </head>
@@ -42,9 +42,21 @@
       <h2>A Message Among the Stars</h2>
       <label for="recipient">Recipient</label>
       <input id="recipient" maxlength="40" placeholder="Someone Special" autocomplete="name">
-      <label for="message">Your message</label>
-      <textarea id="message" maxlength="240" rows="4" placeholder="May your universe always shine with hope, love, and endless possibilities."></textarea>
-      <p class="helper">Your message appears in the final part of the 15-second MP4.</p>
+      <label for="captionPreset">Message style</label>
+      <select id="captionPreset">
+        <option value="love">With Love</option>
+        <option value="hello">Hello, Gorgeous!</option>
+        <option value="goodnight">Good Night</option>
+        <option value="sweetdreams">Sweet Dreams</option>
+        <option value="forever">Forever Yours</option>
+        <option value="special">A Special Message</option>
+        <option value="custom">Custom Message</option>
+      </select>
+      <label for="caption">Animated caption</label>
+      <input id="caption" maxlength="48" value="With Love" placeholder="Hello, Gorgeous!">
+      <label for="message">Personal note</label>
+      <textarea id="message" maxlength="240" rows="4" placeholder="May your universe always shine with hope, love, and endless possibilities.">May the stars remind you how special you are. You make my universe brighter every day. ❤️</textarea>
+      <p class="helper">Your caption and note animate over the Galaxy in the live preview and are burned into every matching MP4 frame.</p>
     </section>
 
     <section class="export-panel">
@@ -59,6 +71,6 @@
 
     <footer>Created with imagination by <strong>Asuncion</strong></footer>
   </main>
-  <script src="js/galaxy-studio.js?v=1"></script>
+  <script src="js/galaxy-studio.js?v=2"></script>
 </body>
 </html>
