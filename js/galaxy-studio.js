@@ -35,9 +35,16 @@
   function ensureGraffitiFont() {
     if (!document.fonts) return Promise.resolve([]);
     if (!graffitiFontPromise) {
-      graffitiFontPromise = document.fonts.load('bold 31px "Bangers"').catch(error => {
-        console.warn("Graffiti font unavailable; using the built-in fallback.", error);
-        return [];
+      graffitiFontPromise = new Promise(resolve => {
+        const fontLink = document.createElement("link");
+        fontLink.rel = "stylesheet";
+        fontLink.href = "https://fonts.googleapis.com/css2?family=Bangers&display=swap";
+        fontLink.onload = () => document.fonts.load('bold 31px "Bangers"').then(resolve).catch(() => resolve([]));
+        fontLink.onerror = () => {
+          console.warn("Graffiti font unavailable; using the built-in fallback.");
+          resolve([]);
+        };
+        document.head.appendChild(fontLink);
       });
     }
     return graffitiFontPromise;
