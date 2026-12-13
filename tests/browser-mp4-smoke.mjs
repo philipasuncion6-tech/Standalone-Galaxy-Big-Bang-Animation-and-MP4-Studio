@@ -51,6 +51,12 @@ try {
   await page.locator("#lyricsAnimation").selectOption("soft");
   await page.evaluate(() => {
     window.__drawnLyricLines = [];
+    window.__karaokeSweepWidths = [];
+    const originalFillRect = CanvasRenderingContext2D.prototype.fillRect;
+    CanvasRenderingContext2D.prototype.fillRect = function(x, y, width, height) {
+      if (y === 546 && height === 2 && width > 0) window.__karaokeSweepWidths.push(width);
+      return originalFillRect.call(this, x, y, width, height);
+    };
     const originalFillText = CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText = function(text, ...args) {
       if (String(text).includes("Galaxy lyrics second line")) window.__drawnLyricLines.push(String(text));
@@ -63,6 +69,8 @@ try {
   await page.waitForFunction(() => window.__drawnLyricLines && window.__drawnLyricLines.length >= 2, null, { timeout: 5000 });
   const wrappedLines = await page.evaluate(() => [...new Set(window.__drawnLyricLines)]);
   if (wrappedLines.length < 2) throw new Error("Long timed lyric was not wrapped into multiple centered lines.");
+  const sweepWidths = await page.evaluate(() => window.__karaokeSweepWidths || []);
+  if (!sweepWidths.some(width => width > 8)) throw new Error("Timed karaoke highlight sweep did not advance with the LRC interval.");
   await page.locator("#audioPauseBtn").click();
 
   const downloadPromise = page.waitForEvent("download", { timeout: 300000 });
@@ -78,7 +86,7 @@ try {
   if (!status.includes("MP4 is ready")) throw new Error("Export did not report success: " + status);
   await font.selectOption("normal");
   if (!(await animation.isDisabled())) throw new Error("Animation selector did not disable when returning to Normal Font.");
-  console.log("PASS: font controls, caption/lyrics colors, MP3/audio import, timed LRC import, playback, sliding lyrics, synchronized AAC audio, FFmpeg MP4 conversion and MP4 signatures. Bytes:", bytes.length);
+  console.log("PASS: font controls, caption/lyrics colors, MP3/audio import, timed LRC import, playback, multi-line lyrics, timed karaoke color sweep, synchronized AAC audio, FFmpeg MP4 conversion and MP4 signatures. Bytes:", bytes.length);
 } finally {
   await browser.close();
 }
