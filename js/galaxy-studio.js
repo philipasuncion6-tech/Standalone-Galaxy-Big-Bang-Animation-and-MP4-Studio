@@ -233,7 +233,8 @@
     if (index !== lastLyricIndex) { lastLyricIndex = index; lyricChangeAt = seconds; }
     const previous = index > 0 ? lyricsData[index - 1].text : "";
     const current = index >= 0 ? lyricsData[index].text : (lyricsData.length ? "♪  Get ready to sing  ♪" : "♪  Import LRC lyrics  ♪");
-    const next = index >= 0 && lyricsData[index + 1] ? lyricsData[index + 1].text : (index < 0 && lyricsData[0] ? lyricsData[0].text : "");
+    const nextEntry = index >= 0 ? lyricsData[index + 1] : lyricsData[0];
+    const next = index >= 0 && nextEntry ? nextEntry.text : (index < 0 && nextEntry ? nextEntry.text : "");
     const transition = Math.max(0, Math.min(1, (seconds - lyricChangeAt) / (animationStyle === "soft" ? .62 : .42)));
     const eased = 1 - Math.pow(1 - transition, 3);
     const centerX = W / 2;
@@ -241,6 +242,12 @@
     const lineHeight = 29;
     const currentHeight = currentLines.length * lineHeight;
     const currentTop = 486 - currentHeight / 2 + 8;
+    const lineWidths = currentLines.map(line => c.measureText(line).width);
+    const totalWidth = Math.max(1, lineWidths.reduce((sum, width) => sum + width, 0));
+    const nextTime = index >= 0 && nextEntry ? nextEntry.time : (index >= 0 ? lyricsData[index].time + 3.5 : 3.5);
+    const currentTime = index >= 0 ? lyricsData[index].time : 0;
+    const lyricProgress = index >= 0 ? Math.max(0, Math.min(1, (audioTime - currentTime) / Math.max(.35, nextTime - currentTime))) : 0;
+    let consumedWidth = 0;
     c.save();
     c.textAlign = "center";
     c.lineJoin = "round";
@@ -272,12 +279,40 @@
     c.shadowBlur = 13;
     currentLines.forEach((line, lineIndex) => {
       const y = currentTop + lineIndex * lineHeight + slideY;
+      const width = lineWidths[lineIndex];
+      const left = centerX - width / 2;
       c.strokeText(line, centerX, y);
-      c.fillStyle = lyricsColor;
-      c.shadowColor = lyricsColor;
-      c.shadowBlur = 20;
+      c.fillStyle = "rgba(226,237,255,.78)";
+      c.shadowColor = "#020817";
+      c.shadowBlur = 8;
       c.fillText(line, centerX, y);
+
+      // Karaoke-style left-to-right color sweep follows the LRC time interval.
+      const lineReveal = Math.max(0, Math.min(width, totalWidth * lyricProgress - consumedWidth));
+      if (lineReveal > 0) {
+        c.save();
+        c.beginPath();
+        c.rect(left - 2, y - 27, lineReveal + 2, 34);
+        c.clip();
+        c.fillStyle = lyricsColor;
+        c.shadowColor = lyricsColor;
+        c.shadowBlur = 20;
+        c.fillText(line, centerX, y);
+        c.restore();
+      }
+      consumedWidth += width;
     });
+
+    // Fine luminous progress rail under the active lyric.
+    const railWidth = 210, railX = centerX - railWidth / 2, railY = 546;
+    c.globalAlpha = .72;
+    c.shadowBlur = 0;
+    c.fillStyle = "rgba(190,210,255,.22)";
+    c.fillRect(railX, railY, railWidth, 2);
+    c.fillStyle = lyricsColor;
+    c.shadowColor = lyricsColor;
+    c.shadowBlur = 9;
+    c.fillRect(railX, railY, railWidth * lyricProgress, 2);
 
     if (next) {
       c.globalAlpha = .68;
@@ -285,12 +320,12 @@
       c.shadowBlur = 9;
       c.fillStyle = "#e3eaff";
       c.font = "italic 15px Georgia";
-      c.fillText(wrapText(c, next, 440)[0] || "", centerX, 554 + (1 - eased) * 14);
+      c.fillText(wrapText(c, next, 440)[0] || "", centerX, 574 + (1 - eased) * 14);
     }
     c.restore();
 
     // The equalizer remains in its own lane, below lyrics and above the message.
-    const bars = 24, baseY = 614, gap = 5, barWidth = 9;
+    const bars = 24, baseY = 634, gap = 5, barWidth = 9;
     c.save();
     c.shadowColor = lyricsColor;
     c.shadowBlur = 10;
