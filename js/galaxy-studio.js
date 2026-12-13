@@ -219,8 +219,11 @@
       c.translate(270, 718 + bounce);
       if (graffiti && fontAnimation === "bounce") c.rotate(Math.sin(seconds * 2.6) * .025);
       c.textAlign = "center";
+      c.font = graffiti ? 'bold 31px "Bangers", Impact, sans-serif' : "bold 28px Georgia";
+      const captionWidth = c.measureText(captionText).width;
+      const captionScale = captionWidth > 470 ? 470 / captionWidth : 1;
+      c.scale(captionScale, 1);
       if (graffiti) {
-        c.font = 'bold 31px "Bangers", Impact, sans-serif';
         c.lineJoin = "round";
         c.lineWidth = 5;
         c.strokeStyle = "#171027";
