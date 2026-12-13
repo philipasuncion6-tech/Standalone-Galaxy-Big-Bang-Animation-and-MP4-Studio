@@ -530,13 +530,15 @@
     return lines;
   }
 
+  const previewModeQuery = window.matchMedia("(max-width: 600px), (pointer: coarse)");
+
   function previewLoop(now){
     if(!paused){
       const recipient=document.getElementById("recipient").value.trim()||"Someone Special";
       const caption=captionInput.value.trim()||"With Love";
       const message=messageInput.value.trim()||"May your universe always shine with hope, love, and endless possibilities.";
       if (audioAnalyser && audioFrequencyData) audioAnalyser.getByteFrequencyData(audioFrequencyData);
-      drawGalaxy(ctx,(now-previewStart)/1000,recipient,caption,message,fontStyleInput.value,fontAnimationInput.value,captionColorInput.value,"full",audioElement.currentTime||0,lyricsColorInput.value,lyricsAnimationInput.value,audioFrequencyData);
+      drawGalaxy(ctx,(now-previewStart)/1000,recipient,caption,message,fontStyleInput.value,fontAnimationInput.value,captionColorInput.value,previewModeQuery.matches?"mobile":"full",audioElement.currentTime||0,lyricsColorInput.value,lyricsAnimationInput.value,audioFrequencyData);
     }
     animationFrame=requestAnimationFrame(previewLoop);
   }
