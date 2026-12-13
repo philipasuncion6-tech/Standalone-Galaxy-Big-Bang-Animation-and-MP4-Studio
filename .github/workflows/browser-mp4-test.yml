@@ -1,0 +1,51 @@
+name: Browser and MP4 export test
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feature/graffiti-font-animation]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-mp4-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Prepare FFmpeg WebAssembly assets
+        run: |
+          mkdir -p assets
+          BASE="https://raw.githubusercontent.com/philipasuncion6-tech/AUTUMN-TREE-LOVE-NOTE-STUDIO/main/assets"
+          curl -fL "$BASE/ffmpeg-core-esm.js" -o assets/ffmpeg-core-esm.js
+          curl -fL "$BASE/ffmpeg-core-esm.wasm" -o assets/ffmpeg-core-esm.wasm
+          curl -fL "$BASE/814.ffmpeg.js" -o assets/814.ffmpeg.js
+          test -s assets/ffmpeg-core-esm.js
+          test -s assets/ffmpeg-core-esm.wasm
+          test -s assets/814.ffmpeg.js
+      - name: Start local site
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/galaxy-http.log 2>&1 &
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:4173/ >/dev/null && break || sleep 1; done
+      - name: Test UI and create a real MP4 in Chromium
+        run: node tests/browser-mp4-smoke.mjs
+      - name: Upload generated MP4 for inspection
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: galaxy-mp4-browser-test
+          path: /tmp/galaxy-browser-test.mp4
+          if-no-files-found: ignore
+          retention-days: 3
