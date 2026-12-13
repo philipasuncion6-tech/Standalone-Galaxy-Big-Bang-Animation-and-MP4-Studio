@@ -96,7 +96,7 @@
   background.width=W; background.height=H;
   paintBackground(background.getContext("2d"));
 
-  function drawGalaxy(target, seconds, recipient, caption, message) {
+  function drawGalaxy(target, seconds, recipient, caption, message, renderMode = "full") {
     const c=target;
     c.clearRect(0,0,W,H);
     c.fillStyle="#050817"; c.fillRect(0,0,W,H);
@@ -110,7 +110,8 @@
     c.drawImage(background,0,0,W,H);
 
     const particleColors=["#ffffff","#c9f4ff","#e8d4ff","#ffe3b4","#9fffea","#ffc0e8","#c4c7ff"];
-    for(let i=0;i<390;i++){
+    const spiralCount = renderMode === "mobile" ? 250 : 390;
+    for(let i=0;i<spiralCount;i++){
       const seed=i*127.1, arm=i%3;
       const t0=.28+random(seed,1)*4.15*Math.PI, phase=random(seed,2)*Math.PI*2;
       const t=.28+((t0-.28+seconds*(.075+random(seed,3)*.045))%(4.15*Math.PI));
@@ -124,7 +125,8 @@
     }
     c.globalAlpha=1;c.shadowBlur=0;c.restore();
 
-    for(let i=0;i<170;i++){
+    const starCount = renderMode === "mobile" ? 110 : 170;
+    for(let i=0;i<starCount;i++){
       const seed=i*91.73;
       const drift=seconds*(3+random(seed,1)*5);
       const x=(random(seed,2)*W+Math.sin(seconds*.10+seed)*5+W+drift)%W;
@@ -149,7 +151,8 @@
     }
     c.globalAlpha=1;c.shadowBlur=0;
 
-    for(let i=0;i<34;i++){
+    const streakCount = renderMode === "mobile" ? 20 : 34;
+    for(let i=0;i<streakCount;i++){
       const seed=i*33.7;
       let x=(random(seed,1)*W+seconds*(random(seed,2)*24-12)+W)%W;
       let y=(random(seed,3)*H+seconds*(34+random(seed,4)*84))%(H+60)-30;
@@ -163,7 +166,8 @@
     }
     c.shadowBlur=0;
 
-    for(let i=0;i<8;i++){
+    const cometCount = renderMode === "mobile" ? 5 : 8;
+    for(let i=0;i<cometCount;i++){
       const speed=7+i*1.65,span=W+H*.35;
       const x=((seconds*speed+i*span*.29)%span)-H*.18;
       const y=H*(.10+i*.105)+Math.sin(seconds*.045+i*2)*H*.10,tail=34+i*5;
@@ -300,12 +304,12 @@
         recorder.onerror=()=>reject(new Error("Video recording failed."));
         recorder.onstop=()=>resolve();
       });
-      recorder.start(250);
+      recorder.start(1000);
       const start=performance.now();
       await new Promise(resolve=>{
         function frame(now){
           const elapsed=now-start;
-          drawGalaxy(rctx,elapsed/1000,recipient,caption,message);
+          drawGalaxy(rctx,elapsed/1000,recipient,caption,message,mobile?"mobile":"full");
           progressBar.style.width=Math.min(65,Math.round(elapsed/15000*65))+"%";
           if(elapsed<15000&&recorder.state==="recording")requestAnimationFrame(frame);
           else if(recorder.state==="recording"){recorder.stop();resolve();}
