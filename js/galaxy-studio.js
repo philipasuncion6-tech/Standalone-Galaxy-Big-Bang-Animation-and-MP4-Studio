@@ -15,6 +15,103 @@
   const fontAnimationInput = document.getElementById("fontAnimation");
   const captionColorInput = document.getElementById("captionColor");
   const captionColorValue = document.getElementById("captionColorValue");
+  const audioFileInput = document.getElementById("audioFile");
+  const lrcFileInput = document.getElementById("lrcFile");
+  const audioElement = document.getElementById("karaokeAudio");
+  const audioPlayBtn = document.getElementById("audioPlayBtn");
+  const audioPauseBtn = document.getElementById("audioPauseBtn");
+  const audioStopBtn = document.getElementById("audioStopBtn");
+  const audioFileName = document.getElementById("audioFileName");
+  const lrcFileName = document.getElementById("lrcFileName");
+  const karaokeStatus = document.getElementById("karaokeStatus");
+  const lyricsColorInput = document.getElementById("lyricsColor");
+  const lyricsColorValue = document.getElementById("lyricsColorValue");
+  const lyricsAnimationInput = document.getElementById("lyricsAnimation");
+  let lyricEntries = [];
+  let audioObjectUrl = null;
+  let audioContext = null, audioSource = null, audioAnalyser = null, audioDestination = null, audioFrequencyData = null;
+  let lastLyricIndex = -1, lyricChangeAt = 0;
+  lyricsColorInput.addEventListener("input", () => { lyricsColorValue.textContent = lyricsColorInput.value.toUpperCase(); });
+  function parseLrc(text) {
+    const entries = [];
+    let offsetMs = 0;
+    const offsetMatch = text.match(/^\[offset:([+-]?\d+)\]/im);
+    if (offsetMatch) offsetMs = Number(offsetMatch[1]) || 0;
+    for (const rawLine of text.split(/\r?\n/)) {
+      const tags = [...rawLine.matchAll(/\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\]/g)];
+      if (!tags.length) continue;
+      const lyric = rawLine.replace(/\[[^\]]*\]/g, "").trim();
+      if (!lyric) continue;
+      for (const tag of tags) {
+        const fraction = (tag[3] || "0").padEnd(3, "0").slice(0, 3);
+        const time = Math.max(0, Number(tag[1]) * 60 + Number(tag[2]) + Number(fraction) / 1000 + offsetMs / 1000);
+        entries.push({ time, text: lyric });
+      }
+    }
+    return entries.sort((a, b) => a.time - b.time);
+  }
+  function ensureAudioGraph() {
+    if (audioContext) return;
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) throw new Error("Web Audio is not supported in this browser.");
+    audioContext = new AudioContextClass();
+    audioSource = audioContext.createMediaElementSource(audioElement);
+    audioAnalyser = audioContext.createAnalyser();
+    audioAnalyser.fftSize = 128;
+    audioAnalyser.smoothingTimeConstant = 0.78;
+    audioDestination = audioContext.createMediaStreamDestination();
+    audioFrequencyData = new Uint8Array(audioAnalyser.frequencyBinCount);
+    audioSource.connect(audioAnalyser);
+    audioAnalyser.connect(audioContext.destination);
+    audioAnalyser.connect(audioDestination);
+  }
+  function updateAudioButtons(playing) {
+    audioPlayBtn.disabled = playing || !audioElement.src;
+    audioPauseBtn.disabled = !playing;
+    audioStopBtn.disabled = !audioElement.src;
+  }
+  audioFileInput.addEventListener("change", () => {
+    const file = audioFileInput.files && audioFileInput.files[0];
+    if (!file) return;
+    if (audioObjectUrl) URL.revokeObjectURL(audioObjectUrl);
+    audioObjectUrl = URL.createObjectURL(file);
+    audioElement.src = audioObjectUrl;
+    audioElement.load();
+    audioFileName.textContent = file.name;
+    karaokeStatus.textContent = "Audio loaded. Import the matching LRC file, then press Play.";
+    updateAudioButtons(false);
+  });
+  lrcFileInput.addEventListener("change", async () => {
+    const file = lrcFileInput.files && lrcFileInput.files[0];
+    if (!file) return;
+    try {
+      const parsed = parseLrc(await file.text());
+      if (!parsed.length) throw new Error("No valid [mm:ss.xx] lyric timestamps were found.");
+      lyricEntries = parsed;
+      lastLyricIndex = -1;
+      lrcFileName.textContent = file.name + " · " + parsed.length + " timed lines";
+      karaokeStatus.textContent = "LRC loaded successfully. " + parsed.length + " timed lyric entries are ready.";
+    } catch (error) {
+      lyricEntries = [];
+      karaokeStatus.textContent = "LRC ERROR: " + error.message;
+    }
+  });
+  audioPlayBtn.addEventListener("click", async () => {
+    if (!audioElement.src) { karaokeStatus.textContent = "Import an MP3/audio file first."; return; }
+    try {
+      ensureAudioGraph();
+      await audioContext.resume();
+      await audioElement.play();
+      updateAudioButtons(true);
+      karaokeStatus.textContent = "Playing audio · lyrics follow the song timing.";
+    } catch (error) { karaokeStatus.textContent = "AUDIO ERROR: " + error.message; }
+  });
+  audioPauseBtn.addEventListener("click", () => { audioElement.pause(); updateAudioButtons(false); });
+  audioStopBtn.addEventListener("click", () => { audioElement.pause(); audioElement.currentTime = 0; updateAudioButtons(false); });
+  audioElement.addEventListener("play", () => updateAudioButtons(true));
+  audioElement.addEventListener("pause", () => updateAudioButtons(false));
+  audioElement.addEventListener("ended", () => updateAudioButtons(false));
+
   captionColorInput.addEventListener("input", () => { captionColorValue.textContent = captionColorInput.value.toUpperCase(); });
   const messagePresets = {
     love: {caption:"With Love", message:"May the stars remind you how special you are. You make my universe brighter every day. ❤️"},
@@ -126,7 +223,66 @@
   background.width=W; background.height=H;
   paintBackground(background.getContext("2d"));
 
-  function drawGalaxy(target, seconds, recipient, caption, message, fontStyle = "normal", fontAnimation = "none", captionColor = "#fff4d6", renderMode = "full") {
+  function drawLyricsOverlay(c, seconds, audioTime, lyricsColor, animationStyle, frequencyData) {
+    if (!lyricEntries.length && !audioElement.src) return;
+    let index = -1;
+    for (let i = 0; i < lyricEntries.length; i++) {
+      if (lyricEntries[i].time <= audioTime) index = i;
+      else break;
+    }
+    if (index !== lastLyricIndex) { lastLyricIndex = index; lyricChangeAt = seconds; }
+    const previous = index > 0 ? lyricEntries[index - 1].text : "";
+    const current = index >= 0 ? lyricEntries[index].text : (lyricEntries.length ? "♪  Get ready to sing  ♪" : "♪  Import LRC lyrics  ♪");
+    const next = index >= 0 && lyricEntries[index + 1] ? lyricEntries[index + 1].text : "";
+    const transition = Math.max(0, Math.min(1, (seconds - lyricChangeAt) / (animationStyle === "soft" ? .55 : .38)));
+    const eased = 1 - Math.pow(1 - transition, 3);
+    c.save();
+    c.textAlign = "center";
+    c.shadowColor = "#020817";
+    c.shadowBlur = 12;
+    if (previous) {
+      c.globalAlpha = .42 * transition;
+      c.fillStyle = "#d5ddff";
+      c.font = "italic 15px Georgia";
+      c.fillText(previous.slice(0, 54), 270, 432 - (1 - eased) * 20);
+    }
+    c.globalAlpha = .96;
+    c.font = "bold 23px Georgia";
+    c.lineWidth = 3;
+    c.strokeStyle = "rgba(3,8,25,.88)";
+    c.strokeText(current.slice(0, 48), 270, 486 + (1 - eased) * 25);
+    c.fillStyle = lyricsColor;
+    c.shadowColor = lyricsColor;
+    c.shadowBlur = 18;
+    c.fillText(current.slice(0, 48), 270, 486 + (1 - eased) * 25);
+    if (next) {
+      c.globalAlpha = .72;
+      c.shadowColor = "#020817";
+      c.shadowBlur = 10;
+      c.fillStyle = "#e6eaff";
+      c.font = "italic 16px Georgia";
+      c.fillText(next.slice(0, 54), 270, 535 + (1 - eased) * 15);
+    }
+    c.restore();
+    const bars = 24, baseY = 614, gap = 5, barWidth = 9;
+    c.save();
+    c.shadowColor = lyricsColor;
+    c.shadowBlur = 10;
+    for (let i = 0; i < bars; i++) {
+      const bin = frequencyData && frequencyData.length ? Math.min(frequencyData.length - 1, Math.floor(i / bars * frequencyData.length)) : 0;
+      const level = frequencyData && frequencyData.length ? frequencyData[bin] / 255 : .12 + Math.abs(Math.sin(seconds * 2.1 + i * .7)) * .18;
+      const height = 5 + level * 37;
+      const x = 270 - (bars * (barWidth + gap) - gap) / 2 + i * (barWidth + gap);
+      c.globalAlpha = .48 + level * .5;
+      c.fillStyle = i % 3 === 0 ? "#d9c7ff" : lyricsColor;
+      c.beginPath();
+      c.roundRect(x, baseY - height, barWidth, height, 4);
+      c.fill();
+    }
+    c.restore();
+  }
+
+  function drawGalaxy(target, seconds, recipient, caption, message, fontStyle = "normal", fontAnimation = "none", captionColor = "#fff4d6", renderMode = "full", audioTime = 0, lyricsColor = "#8eeaff", animationStyle = "slide", frequencyData = null) {
     const c=target;
     c.clearRect(0,0,W,H);
     c.fillStyle="#050817"; c.fillRect(0,0,W,H);
@@ -216,6 +372,8 @@
     c.fillText("GALAXY BIG BANG",270,53);
     c.font="italic 17px Georgia";c.fillText("A UNIVERSE OF POSSIBILITIES",270,83);
     c.shadowBlur=0;
+
+    drawLyricsOverlay(c, seconds, audioTime, lyricsColor, animationStyle, frequencyData);
 
     // Animated message panel is drawn into the canvas itself, so preview and MP4 match.
     const phase = seconds % 15;
@@ -323,7 +481,8 @@
       const recipient=document.getElementById("recipient").value.trim()||"Someone Special";
       const caption=captionInput.value.trim()||"With Love";
       const message=messageInput.value.trim()||"May your universe always shine with hope, love, and endless possibilities.";
-      drawGalaxy(ctx,(now-previewStart)/1000,recipient,caption,message,fontStyleInput.value,fontAnimationInput.value,captionColorInput.value);
+      if (audioAnalyser && audioFrequencyData) audioAnalyser.getByteFrequencyData(audioFrequencyData);
+      drawGalaxy(ctx,(now-previewStart)/1000,recipient,caption,message,fontStyleInput.value,fontAnimationInput.value,captionColorInput.value,"full",audioElement.currentTime||0,lyricsColorInput.value,lyricsAnimationInput.value,audioFrequencyData);
     }
     animationFrame=requestAnimationFrame(previewLoop);
   }
@@ -351,7 +510,12 @@
     const selectedFontStyle=fontStyleInput.value;
     const selectedFontAnimation=fontAnimationInput.value;
     const selectedCaptionColor=captionColorInput.value;
-    let stream=null,recorder=null,ffmpeg=null,stopped=false;
+    let stream=null,recorder=null,ffmpeg=null;
+    const exportLyrics = lyricEntries.map(entry => ({time:entry.time,text:entry.text}));
+    const exportLyricsColor = lyricsColorInput.value;
+    const exportLyricsAnimation = lyricsAnimationInput.value;
+    const hasAudio = Boolean(audioElement.src);
+    const exportDurationMs = hasAudio && Number.isFinite(audioElement.duration) && audioElement.duration > 0 ? audioElement.duration * 1000 : 15000;
 
     try{
       status.textContent="Preparing your "+(mobile?"720p mobile":"1080p")+" Galaxy video...";
@@ -360,6 +524,13 @@
         if (document.fonts) await document.fonts.ready;
       }
       stream=render.captureStream(30);
+      if (hasAudio) {
+        ensureAudioGraph();
+        await audioContext.resume();
+        audioElement.pause();
+        audioElement.currentTime = 0;
+        audioDestination.stream.getAudioTracks().forEach(track => stream.addTrack(track));
+      }
       const mime=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(t=>MediaRecorder.isTypeSupported(t));
       recorder=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);
       const chunks=[];
@@ -369,14 +540,17 @@
         recorder.onstop=()=>resolve();
       });
       recorder.start(1000);
+      if (hasAudio) await audioElement.play();
       const start=performance.now();
       await new Promise(resolve=>{
         function frame(now){
           const elapsed=now-start;
-          drawGalaxy(rctx,elapsed/1000,recipient,caption,message,selectedFontStyle,selectedFontAnimation,selectedCaptionColor,mobile?"mobile":"full");
-          progressBar.style.width=Math.min(65,Math.round(elapsed/15000*65))+"%";
-          if(elapsed<15000&&recorder.state==="recording")requestAnimationFrame(frame);
-          else if(recorder.state==="recording"){recorder.stop();resolve();}
+          if (audioAnalyser && audioFrequencyData) audioAnalyser.getByteFrequencyData(audioFrequencyData);
+          const songTime = hasAudio ? audioElement.currentTime : elapsed / 1000;
+          drawGalaxy(rctx,elapsed/1000,recipient,caption,message,selectedFontStyle,selectedFontAnimation,selectedCaptionColor,mobile?"mobile":"full",songTime,exportLyricsColor,exportLyricsAnimation,audioFrequencyData);
+          progressBar.style.width=Math.min(65,Math.round(elapsed/exportDurationMs*6500)/100)+"%";
+          if(elapsed<exportDurationMs&&recorder.state==="recording")requestAnimationFrame(frame);
+          else if(recorder.state==="recording"){if(hasAudio)audioElement.pause();recorder.stop();resolve();}
         }
         requestAnimationFrame(frame);
       });
@@ -403,7 +577,7 @@
       });
       status.textContent="Converting Galaxy animation to MP4...";
       await ffmpeg.writeFile("galaxy-input.webm",await fetchFile(webmBlob));
-      await ffmpeg.exec(["-i","galaxy-input.webm","-c:v","mpeg4","-b:v","4500k","-maxrate","5500k","-bufsize","9000k","-threads","1","-r","30","-pix_fmt","yuv420p","-movflags","+faststart","-an","Galaxy-Big-Bang-Love-Note.mp4"]);
+      await ffmpeg.exec(["-i","galaxy-input.webm","-map","0:v:0","-map","0:a?","-c:v","mpeg4","-b:v","4500k","-maxrate","5500k","-bufsize","9000k","-threads","1","-r","30","-pix_fmt","yuv420p","-c:a","aac","-b:a","192k","-movflags","+faststart","Galaxy-Big-Bang-Love-Note.mp4"]);
       const data=await ffmpeg.readFile("Galaxy-Big-Bang-Love-Note.mp4");
       const mp4Blob=new Blob([data],{type:"video/mp4"});
       const url=URL.createObjectURL(mp4Blob);
@@ -417,6 +591,7 @@
       status.textContent="MP4 ERROR: "+(error.message||String(error));
     }finally{
       if(recorder&&recorder.state==="recording")recorder.stop();
+      if(hasAudio)audioElement.pause();
       if(stream)stream.getTracks().forEach(track=>track.stop());
       if(ffmpeg){try{ffmpeg.terminate();}catch(e){}}
       paused = previewWasPaused;
