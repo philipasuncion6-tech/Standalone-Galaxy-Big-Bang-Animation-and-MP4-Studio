@@ -53,3 +53,19 @@ select:disabled{opacity:.48;cursor:not-allowed}
 .color-picker-row{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:7px 12px;border:1px solid #62588e;border-radius:12px;background:#090c20}
 #captionColor{width:52px;height:36px;min-width:52px;padding:3px;border:1px solid #8171c9;border-radius:8px;background:#17132c;cursor:pointer}
 #captionColorValue{font:600 12px ui-monospace,monospace;letter-spacing:1px;color:#d9d3f5}
+
+
+/* Galaxy Karaoke audio and LRC controls */
+.karaoke-panel{border:1px solid #54bde766;background:linear-gradient(145deg,#101a35f2,#17132deb);border-radius:22px;padding:20px;margin:0 0 18px;box-shadow:0 18px 55px #0005}
+.karaoke-panel h2{margin-bottom:10px}
+.karaoke-panel>p{color:#b9c9e9;font-size:12px;line-height:1.6}
+.audio-file-meta{font-size:11px;color:#9ddff5;margin:8px 2px 4px;overflow-wrap:anywhere}
+.audio-controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.audio-controls .secondary-button{flex:1;min-width:82px}
+.audio-controls button:disabled{opacity:.42;cursor:not-allowed}
+#karaokeAudio{display:none}
+#lyricsColor{width:52px;height:36px;min-width:52px;padding:3px;border:1px solid #68bfe7;border-radius:8px;background:#111d38;cursor:pointer}
+#lyricsColorValue{font:600 12px ui-monospace,monospace;letter-spacing:1px;color:#c5eaff}
+#lyricsAnimation{margin-bottom:4px}
+#karaokeStatus{min-height:18px;margin-bottom:0}
+@media(min-width:650px){.karaoke-panel{padding:26px}}
