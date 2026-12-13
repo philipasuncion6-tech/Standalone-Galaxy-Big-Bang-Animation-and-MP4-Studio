@@ -198,7 +198,7 @@
       c.translate(-270, -780);
       c.shadowColor = "rgba(130,105,255,.55)";
       c.shadowBlur = 24 + Math.sin(seconds * 2.5) * 7;
-      c.fillStyle = "rgba(8,10, thirty, .82)".replace("thirty", "30");
+      c.fillStyle = "rgba(8,10,30,.82)";
       c.strokeStyle = "rgba(190,170,255,.92)";
       c.lineWidth = 2;
       roundedRect(c, 28, 642, 484, 278, 24);
