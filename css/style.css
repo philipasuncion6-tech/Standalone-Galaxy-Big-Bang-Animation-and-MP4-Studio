@@ -42,3 +42,6 @@ footer strong{color:#d4c5ff}
 
 select{width:100%;border:1px solid #62588e;background:#090c20;color:#fff;padding:13px 14px;border-radius:12px;font:inherit;font-size:14px;outline:none;appearance:none}
 select:focus{border-color:#b3a0ff;box-shadow:0 0 0 3px #9d83ff22}
+
+/* Caption font-style controls */
+#fontStyle,#fontAnimation{margin-bottom:2px}
