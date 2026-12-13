@@ -44,10 +44,20 @@ public class MainActivity extends Activity {
                     FileChooserParams params) {
                 if (filePathCallback != null) filePathCallback.onReceiveValue(null);
                 filePathCallback = callback;
-                Intent intent = params.createIntent();
+
+                // LRC files often have no registered Android MIME type. Use the
+                // system document picker with a wildcard so .lrc, .txt and audio
+                // files remain visible instead of being filtered out.
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("*/*");
+                intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,
+                        params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+
                 try {
                     startActivityForResult(intent, FILE_CHOOSER_REQUEST);
                 } catch (Exception e) {
+                    filePathCallback.onReceiveValue(null);
                     filePathCallback = null;
                     return false;
                 }
