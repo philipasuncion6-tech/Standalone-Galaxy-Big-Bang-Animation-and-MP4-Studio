@@ -234,36 +234,62 @@
     const previous = index > 0 ? lyricsData[index - 1].text : "";
     const current = index >= 0 ? lyricsData[index].text : (lyricsData.length ? "♪  Get ready to sing  ♪" : "♪  Import LRC lyrics  ♪");
     const next = index >= 0 && lyricsData[index + 1] ? lyricsData[index + 1].text : (index < 0 && lyricsData[0] ? lyricsData[0].text : "");
-    const transition = Math.max(0, Math.min(1, (seconds - lyricChangeAt) / (animationStyle === "soft" ? .55 : .38)));
+    const transition = Math.max(0, Math.min(1, (seconds - lyricChangeAt) / (animationStyle === "soft" ? .62 : .42)));
     const eased = 1 - Math.pow(1 - transition, 3);
+    const centerX = W / 2;
+    const currentLines = wrapText(c, current, 448).slice(0, 2);
+    const lineHeight = 29;
+    const currentHeight = currentLines.length * lineHeight;
+    const currentTop = 486 - currentHeight / 2 + 8;
     c.save();
     c.textAlign = "center";
-    c.shadowColor = "#020817";
-    c.shadowBlur = 12;
+    c.lineJoin = "round";
+
+    // A subtle glass-like lyric stage keeps words readable without hiding the galaxy.
+    const panel = c.createLinearGradient(0, 438, 0, 558);
+    panel.addColorStop(0, "rgba(7,13,37,0)");
+    panel.addColorStop(.22, "rgba(7,13,37,.58)");
+    panel.addColorStop(.78, "rgba(7,13,37,.58)");
+    panel.addColorStop(1, "rgba(7,13,37,0)");
+    c.fillStyle = panel;
+    c.fillRect(24, 438, W - 48, 120);
+
     if (previous) {
-      c.globalAlpha = .42 * transition;
-      c.fillStyle = "#d5ddff";
+      c.globalAlpha = .38 * transition;
+      c.fillStyle = "#cbd9f8";
       c.font = "italic 15px Georgia";
-      c.fillText(previous.slice(0, 54), 270, 432 - (1 - eased) * 20);
-    }
-    c.globalAlpha = .96;
-    c.font = "bold 23px Georgia";
-    c.lineWidth = 3;
-    c.strokeStyle = "rgba(3,8,25,.88)";
-    c.strokeText(current.slice(0, 48), 270, 486 + (1 - eased) * 25);
-    c.fillStyle = lyricsColor;
-    c.shadowColor = lyricsColor;
-    c.shadowBlur = 18;
-    c.fillText(current.slice(0, 48), 270, 486 + (1 - eased) * 25);
-    if (next) {
-      c.globalAlpha = .72;
       c.shadowColor = "#020817";
-      c.shadowBlur = 10;
-      c.fillStyle = "#e6eaff";
-      c.font = "italic 16px Georgia";
-      c.fillText(next.slice(0, 54), 270, 535 + (1 - eased) * 15);
+      c.shadowBlur = 9;
+      c.fillText(wrapText(c, previous, 440)[0] || "", centerX, 430 - (1 - eased) * 22);
+    }
+
+    c.globalAlpha = .98;
+    const slideY = (1 - eased) * (animationStyle === "soft" ? 17 : 25);
+    c.font = currentLines.length > 1 ? "bold 21px Georgia" : "bold 25px Georgia";
+    c.lineWidth = 4;
+    c.strokeStyle = "rgba(2,7,24,.96)";
+    c.shadowColor = "#020817";
+    c.shadowBlur = 13;
+    currentLines.forEach((line, lineIndex) => {
+      const y = currentTop + lineIndex * lineHeight + slideY;
+      c.strokeText(line, centerX, y);
+      c.fillStyle = lyricsColor;
+      c.shadowColor = lyricsColor;
+      c.shadowBlur = 20;
+      c.fillText(line, centerX, y);
+    });
+
+    if (next) {
+      c.globalAlpha = .68;
+      c.shadowColor = "#020817";
+      c.shadowBlur = 9;
+      c.fillStyle = "#e3eaff";
+      c.font = "italic 15px Georgia";
+      c.fillText(wrapText(c, next, 440)[0] || "", centerX, 554 + (1 - eased) * 14);
     }
     c.restore();
+
+    // The equalizer remains in its own lane, below lyrics and above the message.
     const bars = 24, baseY = 614, gap = 5, barWidth = 9;
     c.save();
     c.shadowColor = lyricsColor;
@@ -272,7 +298,7 @@
       const bin = frequencyData && frequencyData.length ? Math.min(frequencyData.length - 1, Math.floor(i / bars * frequencyData.length)) : 0;
       const level = frequencyData && frequencyData.length ? frequencyData[bin] / 255 : .12 + Math.abs(Math.sin(seconds * 2.1 + i * .7)) * .18;
       const height = 5 + level * 37;
-      const x = 270 - (bars * (barWidth + gap) - gap) / 2 + i * (barWidth + gap);
+      const x = centerX - (bars * (barWidth + gap) - gap) / 2 + i * (barWidth + gap);
       c.globalAlpha = .48 + level * .5;
       c.fillStyle = i % 3 === 0 ? "#d9c7ff" : lyricsColor;
       c.beginPath();
