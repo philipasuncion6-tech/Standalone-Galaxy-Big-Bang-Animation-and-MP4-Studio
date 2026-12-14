@@ -27,8 +27,9 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Generate animated GIF test fixture
         run: |
-          python3 -m pip install --user pillow
-          python3 - <<'PY'
+          python3 -m venv /tmp/gifenv
+          /tmp/gifenv/bin/pip install pillow
+          /tmp/gifenv/bin/python - <<'PY'
           from PIL import Image
           red = Image.new("RGB", (320, 240), (255, 20, 20))
           blue = Image.new("RGB", (320, 240), (20, 40, 255))
