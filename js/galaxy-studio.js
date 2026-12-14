@@ -70,9 +70,77 @@
     audioPauseBtn.disabled = !playing;
     audioStopBtn.disabled = !audioElement.src;
   }
+
+  const builtInSongs = {
+    ilocano: { name: "TOYANG · Ilocano Version", audio: "songs/Ilocano/song.mp3.b64", lyrics: "songs/Ilocano/lyrics.lrc" },
+    japanese: { name: "TOYANG · Japanese Version", audio: "songs/Japanese/song.mp3.b64", lyrics: "songs/Japanese/lyrics.lrc" },
+    tagalog: { name: "TOYANG · Tagalog Version", audio: "songs/Tagalog/song.mp3.b64", lyrics: "songs/Tagalog/lyrics.lrc" }
+  };
+  let builtInLoadToken = 0;
+
+  builtInSongSelect.addEventListener("change", async () => {
+    const song = builtInSongs[builtInSongSelect.value];
+    if (!song) return;
+    const token = ++builtInLoadToken;
+    audioElement.pause();
+    audioElement.currentTime = 0;
+    if (audioObjectUrl) {
+      URL.revokeObjectURL(audioObjectUrl);
+      audioObjectUrl = null;
+    }
+    audioElement.removeAttribute("src");
+    audioElement.load();
+    lyricEntries = [];
+    previewLyricState.lastIndex = -1;
+    audioFileInput.value = "";
+    lrcFileInput.value = "";
+    audioFileName.textContent = song.name;
+    lrcFileName.textContent = "Loading synchronized lyrics…";
+    builtInSongMeta.textContent = "Loading built-in MP3 and matching LRC…";
+    karaokeStatus.textContent = "Loading " + song.name + "…";
+    updateAudioButtons(false);
+
+    try {
+      const [audioResponse, lyricsResponse] = await Promise.all([fetch(song.audio), fetch(song.lyrics)]);
+      if (!audioResponse.ok) throw new Error("Could not load MP3 data (" + audioResponse.status + ").");
+      if (!lyricsResponse.ok) throw new Error("Could not load LRC (" + lyricsResponse.status + ").");
+      const [audioBase64, lyricsText] = await Promise.all([audioResponse.text(), lyricsResponse.text()]);
+      if (token !== builtInLoadToken) return;
+      const parsed = parseLrc(lyricsText);
+      if (!parsed.length) throw new Error("No valid timed lyrics found.");
+      const binary = atob(audioBase64.replace(/\s/g, ""));
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      const objectUrl = URL.createObjectURL(new Blob([bytes], { type: "audio/mpeg" }));
+      if (token !== builtInLoadToken) {
+        URL.revokeObjectURL(objectUrl);
+        return;
+      }
+      audioObjectUrl = objectUrl;
+      audioElement.src = objectUrl;
+      audioElement.load();
+      lyricEntries = parsed;
+      previewLyricState.lastIndex = -1;
+      lrcFileName.textContent = song.name + " · " + parsed.length + " timed lines";
+      builtInSongMeta.textContent = "MP3 and " + parsed.length + " synchronized lyric entries ready.";
+      karaokeStatus.textContent = song.name + " loaded. Press Play when ready.";
+      updateAudioButtons(false);
+    } catch (error) {
+      if (token !== builtInLoadToken) return;
+      lyricEntries = [];
+      lrcFileName.textContent = "Built-in LRC / MP3 failed to load";
+      builtInSongMeta.textContent = "Song loading error.";
+      karaokeStatus.textContent = "BUILT-IN SONG ERROR: " + error.message;
+      updateAudioButtons(false);
+    }
+  });
+
   audioFileInput.addEventListener("change", () => {
     const file = audioFileInput.files && audioFileInput.files[0];
     if (!file) return;
+    builtInLoadToken++;
+    builtInSongSelect.value = "";
+    builtInSongMeta.textContent = "Custom song selected.";
     if (audioObjectUrl) URL.revokeObjectURL(audioObjectUrl);
     audioObjectUrl = URL.createObjectURL(file);
     audioElement.src = audioObjectUrl;
