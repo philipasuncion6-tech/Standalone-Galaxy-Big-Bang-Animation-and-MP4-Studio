@@ -69,3 +69,8 @@ select:disabled{opacity:.48;cursor:not-allowed}
 #lyricsAnimation{margin-bottom:4px}
 #karaokeStatus{min-height:18px;margin-bottom:0}
 @media(min-width:650px){.karaoke-panel{padding:26px}}
+
+/* TOYANG built-in song selector */
+#builtInSong{width:100%;min-height:46px;padding:10px 12px;border:1px solid #54bde7;border-radius:12px;background:#090c20;color:#eee9ff;font-size:14px;margin:4px 0 2px}
+.song-divider{display:flex;align-items:center;gap:12px;margin:18px 0 10px;color:#9b91c7;font-size:10px;letter-spacing:1.5px}
+.song-divider:before,.song-divider:after{content:"";height:1px;flex:1;background:#62588e66}
