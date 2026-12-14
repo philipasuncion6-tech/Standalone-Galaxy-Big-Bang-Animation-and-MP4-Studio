@@ -73,7 +73,31 @@ try {
   if (!sweepWidths.some(width => width > 8)) throw new Error("Timed karaoke highlight sweep did not advance with the LRC interval.");
   await page.locator("#audioPauseBtn").click();
 
-  // Instrument only the visible Preview canvas. Export uses a separate offscreen canvas.
+  // Load a generated two-frame GIF and prove its decoded pixels advance over time.
+  await page.locator("#gifBackgroundFile").setInputFiles("/tmp/animated-background.gif");
+  await page.waitForFunction(() => document.querySelector("#gifBackgroundName").textContent.includes("animated GIF background active"), null, { timeout: 10000 });
+  await page.evaluate(() => {
+    window.__gifFrameColors = [];
+    const probe = document.createElement("canvas");
+    probe.width = 1; probe.height = 1;
+    const probeContext = probe.getContext("2d", { willReadFrequently: true });
+    const originalDrawImage = CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage = function(source, ...args) {
+      if (source instanceof HTMLImageElement && source.src.startsWith("blob:")) {
+        try {
+          probeContext.clearRect(0, 0, 1, 1);
+          originalDrawImage.call(probeContext, source, 0, 0, 1, 1);
+          const pixel = probeContext.getImageData(0, 0, 1, 1).data;
+          window.__gifFrameColors.push([pixel[0], pixel[1], pixel[2]].join(","));
+        } catch {}
+      }
+      return originalDrawImage.call(this, source, ...args);
+    };
+  });
+  await page.waitForFunction(() => new Set(window.__gifFrameColors || []).size >= 2, null, { timeout: 8000 });
+  if (await page.locator("#clearGifBackgroundBtn").isDisabled()) throw new Error("GIF Remove control did not enable after loading.");
+
+  // Instrument only the visible Preview canvas. Export uses a separate offscreen canvas. Export uses a separate offscreen canvas.
   await page.evaluate(() => {
     window.__visiblePreviewFrames = 0;
     const originalClearRect = CanvasRenderingContext2D.prototype.clearRect;
