@@ -750,12 +750,69 @@
       await ffmpeg.writeFile("galaxy-input.webm",await fetchFile(webmBlob));
       await ffmpeg.exec(["-i","galaxy-input.webm","-map","0:v:0","-map","0:a?","-c:v","mpeg4","-b:v","4500k","-maxrate","5500k","-bufsize","9000k","-threads","1","-r","30","-pix_fmt","yuv420p","-c:a","aac","-b:a","192k","-movflags","+faststart","Galaxy-Big-Bang-Love-Note.mp4"]);
       const data=await ffmpeg.readFile("Galaxy-Big-Bang-Love-Note.mp4");
-      const mp4Blob=new Blob([data],{type:"video/mp4"});
-      const url=URL.createObjectURL(mp4Blob);
-      const a=document.createElement("a");a.href=url;a.download="Galaxy-Big-Bang-Love-Note.mp4";
-      document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+      if (window.AndroidBridge && typeof window.AndroidBridge.requestMp4Save === "function") {
+        status.textContent="Choose where to save your Galaxy MP4...";
+        await new Promise((resolve, reject) => {
+          let settled = false;
+          const cleanup = () => {
+            window.onAndroidMp4SaveReady = null;
+            window.onAndroidMp4SaveFinished = null;
+          };
+          window.onAndroidMp4SaveReady = async (ready) => {
+            if (settled) return;
+            if (!ready) {
+              settled = true;
+              cleanup();
+              reject(new Error("MP4 save was cancelled or Android could not open the selected location."));
+              return;
+            }
+            try {
+              status.textContent="Saving MP4 to your selected location...";
+              const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+              const chunkSize = 196608;
+              for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+                const chunk = bytes.subarray(offset, Math.min(offset + chunkSize, bytes.length));
+                let binary = "";
+                for (let i = 0; i < chunk.length; i++) binary += String.fromCharCode(chunk[i]);
+                const encoded = btoa(binary);
+                if (!window.AndroidBridge.writeMp4Chunk(encoded)) {
+                  window.AndroidBridge.cancelMp4Save();
+                  throw new Error("Android could not write the MP4 data. Please choose another folder and try again.");
+                }
+                const pct = Math.round((Math.min(offset + chunk.length, bytes.length) / bytes.length) * 100);
+                progressBar.style.width=pct+"%";
+                status.textContent="Saving MP4: "+pct+"%";
+              }
+              window.AndroidBridge.finishMp4Save();
+            } catch (error) {
+              settled = true;
+              cleanup();
+              reject(error);
+            }
+          };
+          window.onAndroidMp4SaveFinished = (success) => {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            if (success) resolve();
+            else reject(new Error("Android could not finish saving the MP4 file."));
+          };
+          try {
+            window.AndroidBridge.requestMp4Save("Galaxy-Big-Bang-Love-Note.mp4");
+          } catch (error) {
+            settled = true;
+            cleanup();
+            reject(new Error("Could not open the Android save window: " + error.message));
+          }
+        });
+      } else {
+        const mp4Blob=new Blob([data],{type:"video/mp4"});
+        const url=URL.createObjectURL(mp4Blob);
+        const a=document.createElement("a");a.href=url;a.download="Galaxy-Big-Bang-Love-Note.mp4";
+        document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+      }
       progressBar.style.width="100%";
-      status.textContent="Galaxy MP4 is ready. Check your Downloads folder.";
+      status.textContent=window.AndroidBridge ? "Galaxy MP4 saved successfully." : "Galaxy MP4 download started.";
       try{await ffmpeg.deleteFile("galaxy-input.webm");await ffmpeg.deleteFile("Galaxy-Big-Bang-Love-Note.mp4");}catch(e){}
     }catch(error){
       console.error(error);
