@@ -25,6 +25,16 @@ jobs:
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
+      - name: Generate animated GIF test fixture
+        run: |
+          python3 -m pip install --user pillow
+          python3 - <<'PY'
+          from PIL import Image
+          red = Image.new("RGB", (320, 240), (255, 20, 20))
+          blue = Image.new("RGB", (320, 240), (20, 40, 255))
+          red.save("/tmp/animated-background.gif", save_all=True, append_images=[blue], duration=[180, 180], loop=0, optimize=False)
+          PY
+          test -s /tmp/animated-background.gif
       - name: Prepare FFmpeg WebAssembly assets
         run: |
           mkdir -p assets
