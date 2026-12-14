@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [feature/graffiti-font-animation, feature/videoke-audio-lrc]
+    branches: [feature/graffiti-font-animation, feature/videoke-audio-lrc, feature/gif-background-picker]
   workflow_dispatch:
 
 permissions:
