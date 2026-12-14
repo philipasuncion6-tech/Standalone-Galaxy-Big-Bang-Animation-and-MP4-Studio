@@ -217,6 +217,7 @@
   syncFontAnimationControl();
   const W = 540, H = 960;
   let paused = false, animationFrame = 0, previewStart = performance.now();
+  let exportInProgress = false, lastPreviewRender = 0;
 
   function random(seed, n) {
     const value = Math.sin(seed * 127.1 + n * 78.233) * 43758.5453;
@@ -634,7 +635,9 @@
   const previewModeQuery = window.matchMedia("(max-width: 600px), (pointer: coarse)");
 
   function previewLoop(now){
-    if(!paused){
+    const previewInterval = exportInProgress ? 1000 / 24 : 0;
+    if(!paused && (!previewInterval || now - lastPreviewRender >= previewInterval)){
+      lastPreviewRender = now;
       const recipient=document.getElementById("recipient").value.trim()||"Someone Special";
       const caption=captionInput.value.trim()||"With Love";
       const message=messageInput.value.trim()||"May your universe always shine with hope, love, and endless possibilities.";
@@ -654,9 +657,10 @@
       status.textContent="This browser does not support video recording.";return;
     }
     exportBtn.disabled=true;progressBar.style.width="0%";
-    // Avoid competing with the live preview while recording on mobile devices.
+    // Keep the live preview running during export. Reduce only its refresh
+    // rate on phones so the recording and preview do not overwhelm the device.
     const previewWasPaused = paused;
-    paused = true;
+    exportInProgress = true;
     const mobile=window.matchMedia("(max-width:600px), (pointer:coarse)").matches;
     const outW=mobile?720:1080,outH=mobile?1280:1920,scale=outW/W;
     const render=document.createElement("canvas");render.width=outW;render.height=outH;
@@ -748,7 +752,17 @@
       });
       status.textContent="Converting Galaxy animation to MP4...";
       await ffmpeg.writeFile("galaxy-input.webm",await fetchFile(webmBlob));
-      await ffmpeg.exec(["-i","galaxy-input.webm","-map","0:v:0","-map","0:a?","-c:v","mpeg4","-b:v","4500k","-maxrate","5500k","-bufsize","9000k","-threads","1","-r","30","-pix_fmt","yuv420p","-c:a","aac","-b:a","192k","-movflags","+faststart","Galaxy-Big-Bang-Love-Note.mp4"]);
+      await ffmpeg.exec([
+        "-i","galaxy-input.webm",
+        "-map","0:v:0","-map","0:a?",
+        "-vf","fps=30",
+        "-c:v","libx264","-preset","ultrafast","-crf","23",
+        "-profile:v","baseline","-level","4.1",
+        "-pix_fmt","yuv420p","-threads","2",
+        "-c:a","aac","-b:a","160k","-ar","44100",
+        "-fps_mode","cfr","-movflags","+faststart",
+        "Galaxy-Big-Bang-Love-Note.mp4"
+      ]);
       const data=await ffmpeg.readFile("Galaxy-Big-Bang-Love-Note.mp4");
       if (window.AndroidBridge && typeof window.AndroidBridge.requestMp4Save === "function") {
         status.textContent="Choose where to save your Galaxy MP4...";
@@ -823,7 +837,7 @@
       if(stream)stream.getTracks().forEach(track=>track.stop());
       if(ffmpeg){try{ffmpeg.terminate();}catch(e){}}
       paused = previewWasPaused;
-      if (!previewWasPaused) previewStart = performance.now();
+      exportInProgress = false;
       exportBtn.disabled=false;
     }
   });
