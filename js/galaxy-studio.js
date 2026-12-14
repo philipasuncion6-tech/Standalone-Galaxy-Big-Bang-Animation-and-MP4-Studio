@@ -27,6 +27,44 @@
   const lyricsColorInput = document.getElementById("lyricsColor");
   const lyricsColorValue = document.getElementById("lyricsColorValue");
   const lyricsAnimationInput = document.getElementById("lyricsAnimation");
+  const gifBackgroundInput = document.getElementById("gifBackgroundFile");
+  const clearGifBackgroundBtn = document.getElementById("clearGifBackgroundBtn");
+  const gifBackgroundName = document.getElementById("gifBackgroundName");
+  const gifBackgroundImage = new Image();
+  let gifBackgroundObjectUrl = null;
+  let gifBackgroundReady = false;
+  gifBackgroundInput.addEventListener("change", () => {
+    const file = gifBackgroundInput.files && gifBackgroundInput.files[0];
+    if (!file) return;
+    if (file.type !== "image/gif" && !/\\.gif$/i.test(file.name)) {
+      gifBackgroundName.textContent = "Please select a GIF image.";
+      gifBackgroundInput.value = "";
+      return;
+    }
+    if (gifBackgroundObjectUrl) URL.revokeObjectURL(gifBackgroundObjectUrl);
+    gifBackgroundObjectUrl = URL.createObjectURL(file);
+    gifBackgroundReady = false;
+    gifBackgroundImage.onload = () => {
+      gifBackgroundReady = true;
+      gifBackgroundName.textContent = file.name + " · animated GIF background active";
+      clearGifBackgroundBtn.disabled = false;
+    };
+    gifBackgroundImage.onerror = () => {
+      gifBackgroundReady = false;
+      gifBackgroundName.textContent = "Could not load this GIF. Choose another file.";
+      clearGifBackgroundBtn.disabled = true;
+    };
+    gifBackgroundImage.src = gifBackgroundObjectUrl;
+  });
+  clearGifBackgroundBtn.addEventListener("click", () => {
+    if (gifBackgroundObjectUrl) URL.revokeObjectURL(gifBackgroundObjectUrl);
+    gifBackgroundObjectUrl = null;
+    gifBackgroundImage.removeAttribute("src");
+    gifBackgroundReady = false;
+    gifBackgroundInput.value = "";
+    gifBackgroundName.textContent = "Original Galaxy background active";
+    clearGifBackgroundBtn.disabled = true;
+  });
   let lyricEntries = [];
   let audioObjectUrl = null;
   let audioContext = null, audioSource = null, audioAnalyser = null, audioDestination = null, audioFrequencyData = null;
@@ -390,7 +428,13 @@
     const breathe=1+Math.sin(seconds*.43)*.018;
     c.scale(breathe,breathe);
     c.translate(-cx,-cy);
-    c.drawImage(background,0,0,W,H);
+    if (gifBackgroundReady && gifBackgroundImage.complete && gifBackgroundImage.naturalWidth > 0) {
+      // Draw the animated GIF as the independent background layer.
+      // Repeated drawImage calls sample its current animation frame in preview and export.
+      c.drawImage(gifBackgroundImage, 0, 0, W, H);
+    } else {
+      c.drawImage(background,0,0,W,H);
+    }
 
     const particleColors=["#ffffff","#c9f4ff","#e8d4ff","#ffe3b4","#9fffea","#ffc0e8","#c4c7ff"];
     const spiralCount = renderMode === "mobile" ? 250 : 390;
