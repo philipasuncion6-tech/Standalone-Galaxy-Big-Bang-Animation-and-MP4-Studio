@@ -36,7 +36,7 @@
   gifBackgroundInput.addEventListener("change", () => {
     const file = gifBackgroundInput.files && gifBackgroundInput.files[0];
     if (!file) return;
-    if (file.type !== "image/gif" && !/\\.gif$/i.test(file.name)) {
+    if (file.type !== "image/gif" && !/\.gif$/i.test(file.name)) {
       gifBackgroundName.textContent = "Please select a GIF image.";
       gifBackgroundInput.value = "";
       return;
