@@ -40,7 +40,16 @@
     <section class="karaoke-panel">
       <span class="eyebrow">GALAXY KARAOKE INPUT</span>
       <h2>Audio &amp; Lyrics Studio</h2>
-      <p class="helper">Import your song and its timed LRC file. Lyrics slide in sync with the audio and stay above your personal message.</p>
+      <p class="helper">Choose a built-in TOYANG song for automatic MP3 and synchronized LRC loading, or import your own.</p>
+      <label for="builtInSong">TOYANG BUILT-IN SONGS</label>
+      <select id="builtInSong">
+        <option value="">— Select a language / song —</option>
+        <option value="ilocano">Ilocano · Ti Dalan a Magnak Kadua Ka</option>
+        <option value="japanese">Japanese · 君と歩く道</option>
+        <option value="tagalog">Tagalog · Ang Daan na Kasama Ka</option>
+      </select>
+      <div class="audio-file-meta" id="builtInSongMeta">Select a built-in song to load its MP3 and LRC automatically.</div>
+      <div class="song-divider">OR USE YOUR OWN SONG</div>
       <label for="audioFile">Import MP3 / Audio</label>
       <input id="audioFile" type="file" accept=".mp3,audio/mpeg,audio/*">
       <div class="audio-file-meta" id="audioFileName">No audio selected</div>
