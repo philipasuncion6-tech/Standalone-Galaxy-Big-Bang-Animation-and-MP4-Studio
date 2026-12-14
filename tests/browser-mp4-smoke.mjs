@@ -73,8 +73,25 @@ try {
   if (!sweepWidths.some(width => width > 8)) throw new Error("Timed karaoke highlight sweep did not advance with the LRC interval.");
   await page.locator("#audioPauseBtn").click();
 
+  // Instrument only the visible Preview canvas. Export uses a separate offscreen canvas.
+  await page.evaluate(() => {
+    window.__visiblePreviewFrames = 0;
+    const originalClearRect = CanvasRenderingContext2D.prototype.clearRect;
+    CanvasRenderingContext2D.prototype.clearRect = function(...args) {
+      if (this.canvas && this.canvas.id === "galaxyCanvas") window.__visiblePreviewFrames++;
+      return originalClearRect.apply(this, args);
+    };
+  });
+
   const downloadPromise = page.waitForEvent("download", { timeout: 300000 });
   await page.locator("#exportBtn").click();
+  await page.waitForFunction(() => document.querySelector("#exportBtn").disabled, null, { timeout: 10000 });
+  const previewFramesAtExportStart = await page.evaluate(() => window.__visiblePreviewFrames || 0);
+  await page.waitForTimeout(800);
+  const previewFramesDuringExport = await page.evaluate(() => window.__visiblePreviewFrames || 0);
+  if (previewFramesDuringExport <= previewFramesAtExportStart) {
+    throw new Error("Visible Preview canvas stopped rendering during MP4 creation.");
+  }
   const download = await downloadPromise;
   const target = "/tmp/galaxy-browser-test.mp4";
   await download.saveAs(target);
