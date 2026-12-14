@@ -78,23 +78,38 @@ try {
   await page.waitForFunction(() => document.querySelector("#gifBackgroundName").textContent.includes("animated GIF background active"), null, { timeout: 10000 });
   await page.evaluate(() => {
     window.__gifFrameColors = [];
-    const probe = document.createElement("canvas");
-    probe.width = 1; probe.height = 1;
-    const probeContext = probe.getContext("2d", { willReadFrequently: true });
+    window.__gifBackgroundDrawCalls = 0;
+    window.__gifBackgroundSource = null;
     const originalDrawImage = CanvasRenderingContext2D.prototype.drawImage;
     CanvasRenderingContext2D.prototype.drawImage = function(source, ...args) {
       if (source instanceof HTMLImageElement && source.src.startsWith("blob:")) {
-        try {
-          probeContext.clearRect(0, 0, 1, 1);
-          originalDrawImage.call(probeContext, source, 0, 0, 1, 1);
-          const pixel = probeContext.getImageData(0, 0, 1, 1).data;
-          window.__gifFrameColors.push([pixel[0], pixel[1], pixel[2]].join(","));
-        } catch {}
+        window.__gifBackgroundDrawCalls++;
+        window.__gifBackgroundSource = source;
       }
       return originalDrawImage.call(this, source, ...args);
     };
   });
-  await page.waitForFunction(() => new Set(window.__gifFrameColors || []).size >= 2, null, { timeout: 8000 });
+  // Sample the captured GIF independently of the Preview draw cadence. This
+  // avoids missing a frame merely because the Preview and GIF clocks differ.
+  await page.waitForFunction(() => window.__gifBackgroundDrawCalls > 0, null, { timeout: 5000 });
+  await page.evaluate(() => {
+    const source = window.__gifBackgroundSource;
+    const probe = document.createElement("canvas");
+    probe.width = 2; probe.height = 2;
+    const probeContext = probe.getContext("2d", { willReadFrequently: true });
+    const sampleFrame = () => {
+      if (!source || !source.complete || !source.naturalWidth) return requestAnimationFrame(sampleFrame);
+      probeContext.clearRect(0, 0, 2, 2);
+      probeContext.drawImage(source, 0, 0, 2, 2);
+      const pixel = probeContext.getImageData(0, 0, 1, 1).data;
+      window.__gifFrameColors.push([pixel[0], pixel[1], pixel[2]].join(","));
+      if (new Set(window.__gifFrameColors).size < 2 && window.__gifFrameColors.length < 120) {
+        requestAnimationFrame(sampleFrame);
+      }
+    };
+    requestAnimationFrame(sampleFrame);
+  });
+  await page.waitForFunction(() => new Set(window.__gifFrameColors || []).size >= 2, null, { timeout: 10000 });
   if (await page.locator("#clearGifBackgroundBtn").isDisabled()) throw new Error("GIF Remove control did not enable after loading.");
 
   // Instrument only the visible Preview canvas. Export uses a separate offscreen canvas. Export uses a separate offscreen canvas.
