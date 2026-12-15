@@ -31,6 +31,7 @@
   const clearGifBackgroundBtn = document.getElementById("clearGifBackgroundBtn");
   const gifBackgroundName = document.getElementById("gifBackgroundName");
   const gifBackgroundImage = new Image();
+  gifBackgroundImage.id = "gifBackgroundDecoder";
   // Keep the animated decoder in the visible viewport. Some mobile and
   // headless browsers throttle GIF frames when the source is fully off-screen.
   // A nearly transparent 1px element avoids a visible mark while remaining paintable.
