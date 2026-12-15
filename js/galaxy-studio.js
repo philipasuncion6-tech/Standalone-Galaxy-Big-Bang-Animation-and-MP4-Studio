@@ -621,11 +621,11 @@
     // travelling along the arms. The galaxy never spins or zooms.
     {
       const gx = W * 0.5, gy = H * 0.47, gr = Math.min(W,H) * 0.455;
-      const pulse = 0.78 + 0.22 * Math.sin(seconds * 1.7);
+      const pulse = 0.90 + 0.10 * Math.sin(seconds * 0.28);
       c.save();
       c.globalCompositeOperation = "screen";
       for (let arm = 0; arm < 2; arm++) {
-        const phase = (seconds * 0.72 + arm * 0.5) % 1;
+        const phase = (seconds * 0.018 + arm * 0.5) % 1;
         const gradient = c.createLinearGradient(gx-gr, gy-gr, gx+gr, gy+gr);
         gradient.addColorStop(0, "rgba(100,170,255,0)");
         gradient.addColorStop(.45, arm ? "rgba(255,125,205,.52)" : "rgba(105,185,255,.58)");
@@ -655,7 +655,7 @@
           const a = t + arm * Math.PI + .22;
           const x = gx + Math.cos(a) * r * 1.16;
           const y = gy + Math.sin(a) * r * .88;
-          const glow = .55 + .45 * Math.sin(seconds * 3.2 + k * 1.7 + arm);
+          const glow = .72 + .28 * Math.sin(seconds * 0.62 + k * 0.35 + arm);
           c.globalAlpha = .38 + glow * .42;
           c.fillStyle = arm ? "#ffc1e8" : "#b8e7ff";
           c.shadowColor = c.fillStyle;
@@ -670,7 +670,7 @@
       coreGlow.addColorStop(0,"rgba(255,255,245,.62)");
       coreGlow.addColorStop(.22,"rgba(255,220,245,.28)");
       coreGlow.addColorStop(1,"rgba(120,155,255,0)");
-      c.globalAlpha = .72 + .20 * Math.sin(seconds * 2.1);
+      c.globalAlpha = .84 + .10 * Math.sin(seconds * 0.32);
       c.fillStyle = coreGlow;
       c.beginPath();
       c.ellipse(gx,gy,gr*.20,gr*.14,-.12,0,Math.PI*2);
