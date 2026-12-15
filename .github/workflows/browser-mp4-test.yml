@@ -24,7 +24,7 @@ jobs:
       - name: Install Playwright
         run: |
           npm install --no-save playwright
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
       - name: Generate animated GIF test fixture
         run: |
           python3 -m venv /tmp/gifenv
