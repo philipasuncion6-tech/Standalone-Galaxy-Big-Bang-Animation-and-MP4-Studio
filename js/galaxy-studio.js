@@ -296,60 +296,145 @@
 
   function paintBackground(target) {
     const bg = target;
-    const base = bg.createLinearGradient(0, 0, W, H);
-    base.addColorStop(0, "#050817");
-    base.addColorStop(.36, "#11102f");
-    base.addColorStop(.7, "#091b30");
-    base.addColorStop(1, "#080817");
+    const cx = W * 0.5, cy = H * 0.47, radius = Math.min(W, H) * 0.455;
+    const base = bg.createRadialGradient(cx, cy, 2, cx, cy, radius * 2.15);
+    base.addColorStop(0, "#10142c");
+    base.addColorStop(.34, "#090e22");
+    base.addColorStop(.72, "#050a19");
+    base.addColorStop(1, "#02040d");
     bg.fillStyle = base;
     bg.fillRect(0, 0, W, H);
 
-    const unit = H;
+    // Broad, low-contrast interstellar clouds establish depth without a neon haze.
     const clouds = [
-      [W*.27,H*.40,unit*.66,"rgba(115,55,230,.15)"],
-      [W*.70,H*.46,unit*.62,"rgba(20,150,235,.14)"],
-      [W*.48,H*.69,unit*.58,"rgba(230,45,155,.135)"],
-      [W*.18,H*.72,unit*.48,"rgba(30,205,175,.11)"],
-      [W*.82,H*.25,unit*.50,"rgba(245,165,65,.11)"],
-      [W*.52,H*.22,unit*.46,"rgba(105,120,255,.125)"],
-      [W*.38,H*.54,unit*.35,"rgba(255,125,190,.065)"]
+      [cx - radius*.48, cy - radius*.34, radius*.78, "rgba(91,112,214,.19)"],
+      [cx + radius*.48, cy - radius*.12, radius*.86, "rgba(42,155,190,.16)"],
+      [cx + radius*.16, cy + radius*.46, radius*.82, "rgba(174,64,139,.14)"],
+      [cx - radius*.62, cy + radius*.28, radius*.66, "rgba(48,126,154,.12)"],
+      [cx + radius*.10, cy - radius*.62, radius*.55, "rgba(206,151,91,.10)"]
     ];
-    clouds.forEach(c => {
-      const haze = bg.createRadialGradient(c[0],c[1],2,c[0],c[1],c[2]);
-      haze.addColorStop(0,c[3]);
-      haze.addColorStop(.43,c[3].slice(0,c[3].lastIndexOf(",")) + ",.055)");
-      haze.addColorStop(1,"rgba(5,8,23,0)");
-      bg.fillStyle=haze;
-      bg.fillRect(0,0,W,H);
-    });
-
-    const cx=W*.5, cy=H*.5, maxR=Math.min(W,H)*.46, hues=[278,190,326];
-    for(let arm=0;arm<3;arm++){
-      for(const layer of [{w:38,a:.02},{w:20,a:.045},{w:7,a:.19},{w:2.4,a:.48}]){
-        bg.save(); bg.globalAlpha=layer.a;
-        const grad=bg.createLinearGradient(cx-maxR,cy-maxR,cx+maxR,cy+maxR);
-        grad.addColorStop(0,"hsla("+hues[arm]+",95%,66%,0)");
-        grad.addColorStop(.48,"hsla("+(hues[arm]+22)+",100%,72%,.85)");
-        grad.addColorStop(1,"hsla("+(hues[arm]+65)+",95%,68%,0)");
-        bg.strokeStyle=grad; bg.lineWidth=layer.w; bg.lineCap="round"; bg.beginPath();
-        for(let step=0;step<=180;step++){
-          const t=.18+step/180*4.35*Math.PI, r=7*Math.exp(.30*t), a=t+arm*Math.PI*2/3;
-          const x=cx+Math.cos(a)*r*1.35, y=cy+Math.sin(a)*r;
-          if(step===0)bg.moveTo(x,y);else bg.lineTo(x,y);
-        }
-        bg.stroke(); bg.restore();
-      }
+    for (const cloud of clouds) {
+      const haze = bg.createRadialGradient(cloud[0], cloud[1], 1, cloud[0], cloud[1], cloud[2]);
+      haze.addColorStop(0, cloud[3]);
+      haze.addColorStop(.42, cloud[3].replace(/,[^,]+\)$/, ",.055)"));
+      haze.addColorStop(1, "rgba(2,5,15,0)");
+      bg.fillStyle = haze;
+      bg.fillRect(0, 0, W, H);
     }
-    const core=bg.createRadialGradient(cx,cy,1,cx,cy,Math.min(W,H)*.115);
-    core.addColorStop(0,"rgba(255,255,255,.95)");
-    core.addColorStop(.12,"rgba(220,235,255,.72)");
-    core.addColorStop(.34,"rgba(155,135,255,.25)");
-    core.addColorStop(1,"rgba(120,100,255,0)");
-    bg.fillStyle=core; bg.beginPath(); bg.arc(cx,cy,Math.min(W,H)*.115,0,Math.PI*2); bg.fill();
-    const dust=bg.createRadialGradient(W*.5,H*.48,unit*.08,W*.5,H*.48,unit*.72);
-    dust.addColorStop(0,"rgba(255,255,255,.018)");
-    dust.addColorStop(1,"rgba(0,0,0,.34)");
-    bg.fillStyle=dust; bg.fillRect(0,0,W,H);
+
+    // Two broad logarithmic spiral arms, built from layered soft strokes.
+    const armColors = [
+      ["rgba(115,157,255,.025)", "rgba(120,177,255,.20)", "rgba(205,190,255,.02)"],
+      ["rgba(65,193,208,.018)", "rgba(218,126,190,.17)", "rgba(245,185,130,.015)"]
+    ];
+    for (let arm = 0; arm < 2; arm++) {
+      for (const layer of [
+        { width: 62, alpha: .20, blur: 18 },
+        { width: 34, alpha: .30, blur: 11 },
+        { width: 13, alpha: .34, blur: 5 },
+        { width: 3.2, alpha: .44, blur: 1 }
+      ]) {
+        bg.save();
+        bg.globalAlpha = layer.alpha;
+        bg.shadowColor = arm === 0 ? "rgba(105,145,255,.45)" : "rgba(220,115,185,.38)";
+        bg.shadowBlur = layer.blur;
+        const gradient = bg.createLinearGradient(cx-radius, cy-radius, cx+radius, cy+radius);
+        gradient.addColorStop(0, armColors[arm][0]);
+        gradient.addColorStop(.52, armColors[arm][1]);
+        gradient.addColorStop(1, armColors[arm][2]);
+        bg.strokeStyle = gradient;
+        bg.lineWidth = layer.width;
+        bg.lineCap = "round";
+        bg.beginPath();
+        for (let step = 0; step <= 260; step++) {
+          const t = .20 + step / 260 * Math.PI * 3.05;
+          const r = radius * .045 * Math.exp(.205 * t);
+          const a = t + arm * Math.PI + .22;
+          const x = cx + Math.cos(a) * r * 1.16;
+          const y = cy + Math.sin(a) * r * .88;
+          if (step === 0) bg.moveTo(x, y); else bg.lineTo(x, y);
+        }
+        bg.stroke();
+        bg.restore();
+      }
+
+      // Dark dust lanes run along the inner edge of each arm.
+      bg.save();
+      bg.globalAlpha = .58;
+      bg.strokeStyle = "rgba(1,4,13,.62)";
+      bg.lineWidth = 13;
+      bg.lineCap = "round";
+      bg.beginPath();
+      for (let step = 0; step <= 220; step++) {
+        const t = .52 + step / 220 * Math.PI * 2.72;
+        const r = radius * .052 * Math.exp(.205 * t);
+        const a = t + arm * Math.PI + .38;
+        const x = cx + Math.cos(a) * r * 1.13;
+        const y = cy + Math.sin(a) * r * .86;
+        if (step === 0) bg.moveTo(x, y); else bg.lineTo(x, y);
+      }
+      bg.stroke();
+      bg.restore();
+    }
+
+    // Small, fixed star-forming knots sit inside the arms; no frame-by-frame particles.
+    for (let i = 0; i < 92; i++) {
+      const arm = i % 2;
+      const t = .35 + random(i + 19, 1) * Math.PI * 2.9;
+      const r = radius * .05 * Math.exp(.205 * t);
+      const a = t + arm * Math.PI + .22 + (random(i + 19, 2) - .5) * .34;
+      const x = cx + Math.cos(a) * r * 1.16;
+      const y = cy + Math.sin(a) * r * .88;
+      const size = .55 + random(i + 19, 3) * 1.35;
+      bg.globalAlpha = .12 + random(i + 19, 4) * .34;
+      bg.fillStyle = i % 4 === 0 ? "#ffd7c2" : (i % 3 === 0 ? "#b7d9ff" : "#e8d9ff");
+      bg.beginPath();
+      bg.arc(x, y, size, 0, Math.PI * 2);
+      bg.fill();
+    }
+    bg.globalAlpha = 1;
+
+    // Dense but restrained central bulge and luminous galactic nucleus.
+    const bulge = bg.createRadialGradient(cx, cy, 1, cx, cy, radius * .29);
+    bulge.addColorStop(0, "rgba(255,244,222,.72)");
+    bulge.addColorStop(.10, "rgba(255,220,197,.43)");
+    bulge.addColorStop(.28, "rgba(220,190,255,.22)");
+    bulge.addColorStop(.62, "rgba(125,137,231,.075)");
+    bulge.addColorStop(1, "rgba(80,100,190,0)");
+    bg.fillStyle = bulge;
+    bg.beginPath();
+    bg.ellipse(cx, cy, radius*.27, radius*.19, -.12, 0, Math.PI*2);
+    bg.fill();
+
+    const core = bg.createRadialGradient(cx, cy, 0, cx, cy, radius*.075);
+    core.addColorStop(0, "rgba(255,255,245,.96)");
+    core.addColorStop(.10, "rgba(255,233,220,.86)");
+    core.addColorStop(.30, "rgba(215,203,255,.43)");
+    core.addColorStop(1, "rgba(132,145,255,0)");
+    bg.fillStyle = core;
+    bg.beginPath();
+    bg.arc(cx, cy, radius*.075, 0, Math.PI*2);
+    bg.fill();
+
+    // Fine background stars, fixed in place for stable Preview/MP4 frame matching.
+    for (let i = 0; i < 430; i++) {
+      const x = random(i + 401, 1) * W;
+      const y = random(i + 401, 2) * H;
+      const r = .28 + random(i + 401, 3) * .78;
+      bg.globalAlpha = .10 + random(i + 401, 4) * .42;
+      bg.fillStyle = i % 9 === 0 ? "#d9e8ff" : "#f4efff";
+      bg.beginPath();
+      bg.arc(x, y, r, 0, Math.PI*2);
+      bg.fill();
+    }
+    bg.globalAlpha = 1;
+
+    const vignette = bg.createRadialGradient(cx, cy, radius*.45, cx, cy, radius*1.75);
+    vignette.addColorStop(0, "rgba(0,0,0,0)");
+    vignette.addColorStop(.72, "rgba(0,0,0,.12)");
+    vignette.addColorStop(1, "rgba(0,0,0,.68)");
+    bg.fillStyle = vignette;
+    bg.fillRect(0, 0, W, H);
   }
 
   const background = document.createElement("canvas");
