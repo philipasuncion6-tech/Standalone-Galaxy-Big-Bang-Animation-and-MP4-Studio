@@ -60,7 +60,7 @@ jobs:
             test -s "site/$folder/js/galaxy-studio.js"
           done
           test -s site/assets/ffmpeg-core-esm.wasm
-          printf '%s\\n' "PR16 realistic Galaxy preview source: ${{ github.sha }}" > site/pr-16/PREVIEW-BUILD.txt
+          printf '%s\n' "PR16 realistic Galaxy preview source: ${{ github.sha }}" > site/pr-16/PREVIEW-BUILD.txt
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
