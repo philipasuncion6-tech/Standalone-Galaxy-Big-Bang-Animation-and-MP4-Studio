@@ -891,7 +891,7 @@
     const selectedFontStyle=fontStyleInput.value;
     const selectedFontAnimation=fontAnimationInput.value;
     const selectedCaptionColor=captionColorInput.value;
-    let stream=null,recorder=null,ffmpeg=null;
+    let stream=null,recorder=null,ffmpeg=null,videoTrack=null;
     const exportLyrics = lyricEntries.map(entry => ({time:entry.time,text:entry.text}));
     const exportLyricsColor = lyricsColorInput.value;
     const exportLyricsAnimation = lyricsAnimationInput.value;
@@ -919,7 +919,13 @@
         await ensureGraffitiFont();
         if (document.fonts) await document.fonts.ready;
       }
-      stream=render.captureStream(30);
+      stream=render.captureStream(0);
+      videoTrack=stream.getVideoTracks()[0];
+      if (!videoTrack || typeof videoTrack.requestFrame !== "function") {
+        if (stream) stream.getTracks().forEach(track=>track.stop());
+        stream=render.captureStream(30);
+        videoTrack=stream.getVideoTracks()[0];
+      }
       if (hasAudio) {
         ensureAudioGraph();
         await audioContext.resume();
@@ -948,6 +954,7 @@
           }
           const songTime = hasAudio ? audioElement.currentTime : elapsed / 1000;
           drawGalaxy(rctx,elapsed/1000,recipient,caption,message,selectedFontStyle,selectedFontAnimation,selectedCaptionColor,mobile?"mobile":"full",songTime,exportLyricsColor,exportLyricsAnimation,audioFrequencyData,exportLyrics,exportLyricState);
+          if(videoTrack&&typeof videoTrack.requestFrame==="function")videoTrack.requestFrame();
           progressBar.style.width=Math.min(65,Math.round(elapsed/exportDurationMs*6500)/100)+"%";
           if(elapsed<exportDurationMs&&recorder.state==="recording")requestAnimationFrame(frame);
           else if(recorder.state==="recording"){if(hasAudio)audioElement.pause();recorder.stop();resolve();}
