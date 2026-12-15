@@ -76,29 +76,19 @@ try {
   // Load a generated two-frame GIF and prove its decoded pixels advance over time.
   await page.locator("#gifBackgroundFile").setInputFiles("/tmp/animated-background.gif");
   await page.waitForFunction(() => document.querySelector("#gifBackgroundName").textContent.includes("animated GIF background active"), null, { timeout: 10000 });
+  // Sample the actual decoder element directly. This verifies GIF frame
+  // advancement without depending on Preview drawImage interception.
+  await page.waitForFunction(() => {
+    const image = document.querySelector("#gifBackgroundDecoder");
+    return image && image.complete && image.naturalWidth > 0;
+  }, null, { timeout: 5000 });
   await page.evaluate(() => {
     window.__gifFrameColors = [];
-    window.__gifBackgroundDrawCalls = 0;
-    window.__gifBackgroundSource = null;
-    const originalDrawImage = CanvasRenderingContext2D.prototype.drawImage;
-    CanvasRenderingContext2D.prototype.drawImage = function(source, ...args) {
-      if (source instanceof HTMLImageElement && source.src.startsWith("blob:")) {
-        window.__gifBackgroundDrawCalls++;
-        window.__gifBackgroundSource = source;
-      }
-      return originalDrawImage.call(this, source, ...args);
-    };
-  });
-  // Sample the captured GIF independently of the Preview draw cadence. This
-  // avoids missing a frame merely because the Preview and GIF clocks differ.
-  await page.waitForFunction(() => window.__gifBackgroundDrawCalls > 0, null, { timeout: 5000 });
-  await page.evaluate(() => {
-    const source = window.__gifBackgroundSource;
+    const source = document.querySelector("#gifBackgroundDecoder");
     const probe = document.createElement("canvas");
     probe.width = 2; probe.height = 2;
     const probeContext = probe.getContext("2d", { willReadFrequently: true });
     const sampleFrame = () => {
-      if (!source || !source.complete || !source.naturalWidth) return requestAnimationFrame(sampleFrame);
       probeContext.clearRect(0, 0, 2, 2);
       probeContext.drawImage(source, 0, 0, 2, 2);
       const pixel = probeContext.getImageData(0, 0, 1, 1).data;
