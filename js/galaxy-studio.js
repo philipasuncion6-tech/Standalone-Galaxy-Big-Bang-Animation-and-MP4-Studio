@@ -348,7 +348,7 @@
         bg.beginPath();
         for (let step = 0; step <= 260; step++) {
           const t = .20 + step / 260 * Math.PI * 3.05;
-          const r = radius * .045 * Math.exp(.205 * t);
+          const r = radius * .105 * Math.exp(.205 * t);
           const a = t + arm * Math.PI + .22;
           const x = cx + Math.cos(a) * r * 1.16;
           const y = cy + Math.sin(a) * r * .88;
@@ -367,7 +367,7 @@
       bg.beginPath();
       for (let step = 0; step <= 220; step++) {
         const t = .52 + step / 220 * Math.PI * 2.72;
-        const r = radius * .052 * Math.exp(.205 * t);
+        const r = radius * .112 * Math.exp(.205 * t);
         const a = t + arm * Math.PI + .38;
         const x = cx + Math.cos(a) * r * 1.13;
         const y = cy + Math.sin(a) * r * .86;
@@ -381,7 +381,7 @@
     for (let i = 0; i < 92; i++) {
       const arm = i % 2;
       const t = .35 + random(i + 19, 1) * Math.PI * 2.9;
-      const r = radius * .05 * Math.exp(.205 * t);
+      const r = radius * .105 * Math.exp(.205 * t);
       const a = t + arm * Math.PI + .22 + (random(i + 19, 2) - .5) * .34;
       const x = cx + Math.cos(a) * r * 1.16;
       const y = cy + Math.sin(a) * r * .88;
@@ -639,7 +639,7 @@
         c.beginPath();
         for (let step = 0; step <= 260; step++) {
           const t = .20 + step / 260 * Math.PI * 3.05;
-          const r = gr * .045 * Math.exp(.205 * t);
+          const r = gr * .105 * Math.exp(.205 * t);
           const a = t + arm * Math.PI + .22;
           const x = gx + Math.cos(a) * r * 1.16;
           const y = gy + Math.sin(a) * r * .88;
@@ -651,7 +651,7 @@
         for (let k = 0; k < 7; k++) {
           const travel = (phase + k / 7) % 1;
           const t = .35 + travel * Math.PI * 2.85;
-          const r = gr * .05 * Math.exp(.205 * t);
+          const r = gr * .105 * Math.exp(.205 * t);
           const a = t + arm * Math.PI + .22;
           const x = gx + Math.cos(a) * r * 1.16;
           const y = gy + Math.sin(a) * r * .88;
