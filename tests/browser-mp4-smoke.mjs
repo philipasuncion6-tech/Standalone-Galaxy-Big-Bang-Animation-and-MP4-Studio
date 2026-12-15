@@ -143,6 +143,12 @@ try {
   if (previewFramesDuringExport <= previewFramesAtExportStart) {
     throw new Error("Visible Preview canvas stopped rendering during MP4 creation.");
   }
+  await page.waitForFunction(() => {
+    const status = document.querySelector("#status");
+    return status && (status.textContent.includes("MP4 is ready") || status.textContent.startsWith("MP4 ERROR:"));
+  }, null, { timeout: 300000 });
+  const exportStatus = await page.locator("#status").innerText();
+  if (exportStatus.startsWith("MP4 ERROR:")) throw new Error("MP4 export failed before download: " + exportStatus);
   const download = await downloadPromise;
   const target = "/tmp/galaxy-browser-test.mp4";
   await download.saveAs(target);
