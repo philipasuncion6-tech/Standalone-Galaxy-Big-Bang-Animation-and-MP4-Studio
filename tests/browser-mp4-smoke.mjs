@@ -134,7 +134,7 @@ try {
     };
   });
 
-  const downloadPromise = page.waitForEvent("download", { timeout: 300000 });
+  const downloadPromise = page.waitForEvent("download", { timeout: 300000 }).then(download => ({ download })).catch(error => ({ downloadError: error }));
   await page.locator("#exportBtn").click();
   await page.waitForFunction(() => document.querySelector("#exportBtn").disabled, null, { timeout: 10000 });
   const previewFramesAtExportStart = await page.evaluate(() => window.__visiblePreviewFrames || 0);
@@ -149,7 +149,9 @@ try {
   }, null, { timeout: 300000 });
   const exportStatus = await page.locator("#status").innerText();
   if (exportStatus.startsWith("MP4 ERROR:")) throw new Error("MP4 export failed before download: " + exportStatus);
-  const download = await downloadPromise;
+  const downloadResult = await downloadPromise;
+  if (downloadResult.downloadError) throw new Error("MP4 reported ready but browser download did not start: " + downloadResult.downloadError.message);
+  const download = downloadResult.download;
   const target = "/tmp/galaxy-browser-test.mp4";
   await download.saveAs(target);
   const bytes = await fs.readFile(target);
