@@ -34,8 +34,8 @@
   // Keep the animated image in the document (visually hidden) so mobile and
   // headless browsers continue advancing GIF frames while canvas samples it.
   Object.assign(gifBackgroundImage.style, {
-    position: "fixed", width: "1px", height: "1px", opacity: "0",
-    pointerEvents: "none", zIndex: "-1", left: "0", top: "0"
+    position: "fixed", width: "2px", height: "2px", opacity: "0.01",
+    pointerEvents: "none", zIndex: "-1", left: "-4px", top: "-4px"
   });
   gifBackgroundImage.setAttribute("aria-hidden", "true");
   document.body.appendChild(gifBackgroundImage);
