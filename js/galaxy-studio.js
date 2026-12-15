@@ -32,13 +32,14 @@
   const gifBackgroundName = document.getElementById("gifBackgroundName");
   const gifBackgroundImage = new Image();
   gifBackgroundImage.id = "gifBackgroundDecoder";
-  // Keep a small but genuinely paintable decoder surface in the viewport.
-  // Tiny 1px / near-zero-opacity elements can have animated image frames
-  // throttled by Chromium even though the initial GIF frame has loaded.
-  // The 32px decoder stays visually unobtrusive while allowing frame updates.
+  // Keep the animated decoder in a real compositor-painted viewport layer.
+  // Chromium can leave very small image elements on their first GIF frame;
+  // use the source's natural-size plane with near-invisible opacity so its
+  // animation clock continues independently of the preview/export canvases.
   Object.assign(gifBackgroundImage.style, {
-    position: "fixed", width: "32px", height: "32px", opacity: "0.08",
-    pointerEvents: "none", zIndex: "0", left: "0", top: "0"
+    position: "fixed", width: "320px", height: "240px", opacity: "0.01",
+    pointerEvents: "none", zIndex: "9999", left: "0", top: "0",
+    transform: "translateZ(0)", willChange: "opacity"
   });
   gifBackgroundImage.setAttribute("aria-hidden", "true");
   document.body.appendChild(gifBackgroundImage);
