@@ -923,14 +923,12 @@
       // Chromium builds do not emit a frame when captureStream(0) is created
       // against a still-blank offscreen canvas.
       drawGalaxy(rctx,0,recipient,caption,message,selectedFontStyle,selectedFontAnimation,selectedCaptionColor,mobile?"mobile":"full",0,exportLyricsColor,exportLyricsAnimation,audioFrequencyData,exportLyrics,exportLyricState);
-      stream=render.captureStream(0);
+      // The canvas is already painted above. Use the browser's timed
+      // capture path so slow devices still receive regular video timestamps.
+      stream=render.captureStream(30);
       videoTrack=stream.getVideoTracks()[0];
-      if (!videoTrack || typeof videoTrack.requestFrame !== "function") {
-        if (stream) stream.getTracks().forEach(track=>track.stop());
-        stream=render.captureStream(30);
-        videoTrack=stream.getVideoTracks()[0];
-      } else {
-        videoTrack.requestFrame();
+      if (!videoTrack || videoTrack.readyState !== "live") {
+        throw new Error("Galaxy video capture track did not start.");
       }
       if (hasAudio) {
         ensureAudioGraph();
@@ -960,7 +958,6 @@
           }
           const songTime = hasAudio ? audioElement.currentTime : elapsed / 1000;
           drawGalaxy(rctx,elapsed/1000,recipient,caption,message,selectedFontStyle,selectedFontAnimation,selectedCaptionColor,mobile?"mobile":"full",songTime,exportLyricsColor,exportLyricsAnimation,audioFrequencyData,exportLyrics,exportLyricState);
-          if(videoTrack&&typeof videoTrack.requestFrame==="function")videoTrack.requestFrame();
           progressBar.style.width=Math.min(65,Math.round(elapsed/exportDurationMs*6500)/100)+"%";
           if(elapsed<exportDurationMs&&recorder.state==="recording")requestAnimationFrame(frame);
           else if(recorder.state==="recording"){
