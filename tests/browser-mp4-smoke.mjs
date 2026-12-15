@@ -73,18 +73,16 @@ try {
   if (!sweepWidths.some(width => width > 8)) throw new Error("Timed karaoke highlight sweep did not advance with the LRC interval.");
   await page.locator("#audioPauseBtn").click();
 
-  // Load a generated two-frame GIF and prove its decoded pixels advance over time.
+  // Load a generated two-frame GIF and verify the explicit decoded-frame canvas advances.
   await page.locator("#gifBackgroundFile").setInputFiles("/tmp/animated-background.gif");
   await page.waitForFunction(() => document.querySelector("#gifBackgroundName").textContent.includes("animated GIF background active"), null, { timeout: 10000 });
-  // Sample the actual decoder element directly. This verifies GIF frame
-  // advancement without depending on Preview drawImage interception.
   await page.waitForFunction(() => {
-    const image = document.querySelector("#gifBackgroundDecoder");
-    return image && image.complete && image.naturalWidth > 0;
+    const canvas = document.querySelector("#gifBackgroundFrameCanvas");
+    return canvas && canvas.width > 0 && canvas.height > 0;
   }, null, { timeout: 5000 });
   await page.evaluate(() => {
     window.__gifFrameColors = [];
-    const source = document.querySelector("#gifBackgroundDecoder");
+    const source = document.querySelector("#gifBackgroundFrameCanvas");
     const probe = document.createElement("canvas");
     probe.width = 2; probe.height = 2;
     const probeContext = probe.getContext("2d", { willReadFrequently: true });
