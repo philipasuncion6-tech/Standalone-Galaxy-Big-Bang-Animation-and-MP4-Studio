@@ -31,11 +31,12 @@
   const clearGifBackgroundBtn = document.getElementById("clearGifBackgroundBtn");
   const gifBackgroundName = document.getElementById("gifBackgroundName");
   const gifBackgroundImage = new Image();
-  // Keep the animated image in the document (visually hidden) so mobile and
-  // headless browsers continue advancing GIF frames while canvas samples it.
+  // Keep the animated decoder in the visible viewport. Some mobile and
+  // headless browsers throttle GIF frames when the source is fully off-screen.
+  // A nearly transparent 1px element avoids a visible mark while remaining paintable.
   Object.assign(gifBackgroundImage.style, {
-    position: "fixed", width: "2px", height: "2px", opacity: "0.01",
-    pointerEvents: "none", zIndex: "-1", left: "-4px", top: "-4px"
+    position: "fixed", width: "1px", height: "1px", opacity: "0.001",
+    pointerEvents: "none", zIndex: "0", left: "0", top: "0"
   });
   gifBackgroundImage.setAttribute("aria-hidden", "true");
   document.body.appendChild(gifBackgroundImage);
