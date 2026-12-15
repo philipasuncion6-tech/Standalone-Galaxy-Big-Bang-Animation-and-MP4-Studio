@@ -27,49 +27,37 @@ jobs:
           ref: main
           path: site
 
-      - name: Checkout PR14 preview source
-        uses: actions/checkout@v4
-        with:
-          ref: fix/website-live-preview-during-mp4
-          path: site/pr-14
-
-      - name: Checkout PR15 preview source
-        uses: actions/checkout@v4
-        with:
-          ref: feature/gif-background-picker
-          path: site/pr-15
-
       - name: Checkout PR16 realistic Galaxy source
         uses: actions/checkout@v4
         with:
           ref: feature/realistic-galaxy-foundation
           path: site/pr-16
 
-      - name: Prepare FFmpeg engine assets for all site versions
+      - name: Prepare FFmpeg engine assets
         run: |
-          mkdir -p site/assets site/pr-14/assets site/pr-15/assets site/pr-16/assets
+          mkdir -p site/assets site/pr-16/assets
           BASE="https://raw.githubusercontent.com/philipasuncion6-tech/AUTUMN-TREE-LOVE-NOTE-STUDIO/main/assets"
           curl -fL "$BASE/ffmpeg-core-esm.js" -o site/assets/ffmpeg-core-esm.js
           curl -fL "$BASE/ffmpeg-core-esm.wasm" -o site/assets/ffmpeg-core-esm.wasm
           curl -fL "$BASE/814.ffmpeg.js" -o site/assets/814.ffmpeg.js
-          for folder in pr-14 pr-15 pr-16; do
-            cp site/assets/ffmpeg-core-esm.js "site/$folder/assets/"
-            cp site/assets/ffmpeg-core-esm.wasm "site/$folder/assets/"
-            cp site/assets/814.ffmpeg.js "site/$folder/assets/"
-            test -s "site/$folder/index.html"
-            test -s "site/$folder/js/galaxy-studio.js"
-          done
+          cp site/assets/ffmpeg-core-esm.js site/pr-16/assets/
+          cp site/assets/ffmpeg-core-esm.wasm site/pr-16/assets/
+          cp site/assets/814.ffmpeg.js site/pr-16/assets/
+          test -s site/index.html
+          test -s site/pr-16/index.html
+          test -s site/pr-16/js/galaxy-studio.js
           test -s site/assets/ffmpeg-core-esm.wasm
+          test -s site/pr-16/assets/ffmpeg-core-esm.wasm
           printf '%s\n' "PR16 realistic Galaxy preview source: ${{ github.sha }}" > site/pr-16/PREVIEW-BUILD.txt
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload stable main plus isolated PR previews
+      - name: Upload stable main plus isolated PR16 preview
         uses: actions/upload-pages-artifact@v3
         with:
           path: site
 
-      - name: Deploy isolated preview
+      - name: Deploy isolated PR16 preview
         id: deployment
         uses: actions/deploy-pages@v4
