@@ -520,9 +520,12 @@
     c.scale(breathe,breathe);
     c.translate(-cx,-cy);
     if (gifBackgroundReady && gifBackgroundFrameCanvas.width > 0) {
-      // Draw the animated GIF as the independent background layer.
-      // Repeated drawImage calls sample its current animation frame in preview and export.
+      // The WebCodecs path advances its decoded frame canvas independently.
       c.drawImage(gifBackgroundFrameCanvas, 0, 0, W, H);
+    } else if (gifBackgroundReady && gifBackgroundFallbackImage &&
+               gifBackgroundFallbackImage.complete && gifBackgroundFallbackImage.naturalWidth > 0) {
+      // Compatibility path: sample the browser's animated GIF image directly.
+      c.drawImage(gifBackgroundFallbackImage, 0, 0, W, H);
     } else {
       c.drawImage(background,0,0,W,H);
     }
