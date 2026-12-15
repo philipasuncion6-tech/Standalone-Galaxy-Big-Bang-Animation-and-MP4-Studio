@@ -621,11 +621,13 @@
     // travelling along the arms. The galaxy never spins or zooms.
     {
       const gx = W * 0.5, gy = H * 0.47, gr = Math.min(W,H) * 0.455;
-      const pulse = 0.90 + 0.10 * Math.sin(seconds * 0.28);
+      const pulse = 0.86 + 0.14 * Math.sin(seconds * 0.34);
       c.save();
       c.globalCompositeOperation = "screen";
       for (let arm = 0; arm < 2; arm++) {
-        const phase = (seconds * 0.018 + arm * 0.5) % 1;
+        // Slow outward flow along each fixed spiral arm: visible movement,
+        // without rotating the galaxy or moving the camera.
+        const phase = (seconds * 0.038 + arm * 0.5) % 1;
         const gradient = c.createLinearGradient(gx-gr, gy-gr, gx+gr, gy+gr);
         gradient.addColorStop(0, "rgba(100,170,255,0)");
         gradient.addColorStop(.45, arm ? "rgba(255,125,205,.52)" : "rgba(105,185,255,.58)");
@@ -647,21 +649,37 @@
         }
         c.stroke();
 
-        // Moving bright knots create visible motion without moving the spiral itself.
-        for (let k = 0; k < 7; k++) {
-          const travel = (phase + k / 7) % 1;
+        // Flowing luminous filaments make the spiral visibly alive.
+        // Each short trail follows the arm curvature; no full-scene spin.
+        for (let k = 0; k < 10; k++) {
+          const travel = (phase + k / 10) % 1;
           const t = .35 + travel * Math.PI * 2.85;
-          const r = gr * .105 * Math.exp(.205 * t);
-          const a = t + arm * Math.PI + .22;
-          const x = gx + Math.cos(a) * r * 1.16;
-          const y = gy + Math.sin(a) * r * .88;
-          const glow = .72 + .28 * Math.sin(seconds * 0.62 + k * 0.35 + arm);
-          c.globalAlpha = .38 + glow * .42;
-          c.fillStyle = arm ? "#ffc1e8" : "#b8e7ff";
-          c.shadowColor = c.fillStyle;
-          c.shadowBlur = 15 + glow * 13;
+          const pointOnArm = (angle) => {
+            const rr = gr * .105 * Math.exp(.205 * angle);
+            const aa = angle + arm * Math.PI + .22;
+            return [gx + Math.cos(aa) * rr * 1.16, gy + Math.sin(aa) * rr * .88];
+          };
+          const [x, y] = pointOnArm(t);
+          const [tailX, tailY] = pointOnArm(Math.max(.20, t - .13));
+          const glow = .68 + .32 * Math.sin(seconds * .72 + k * .61 + arm);
+          const hue = arm ? "#ff9bd8" : "#91d8ff";
+
+          c.globalAlpha = .24 + glow * .24;
+          c.strokeStyle = hue;
+          c.lineWidth = 2.2 + glow * 1.3;
+          c.lineCap = "round";
+          c.shadowColor = hue;
+          c.shadowBlur = 10 + glow * 10;
           c.beginPath();
-          c.arc(x,y,1.5 + glow * 2.1,0,Math.PI*2);
+          c.moveTo(tailX, tailY);
+          c.lineTo(x, y);
+          c.stroke();
+
+          c.globalAlpha = .48 + glow * .38;
+          c.fillStyle = arm ? "#ffd0ed" : "#d1f0ff";
+          c.shadowBlur = 14 + glow * 12;
+          c.beginPath();
+          c.arc(x, y, 2.0 + glow * 1.7, 0, Math.PI * 2);
           c.fill();
         }
       }
@@ -670,7 +688,7 @@
       coreGlow.addColorStop(0,"rgba(255,255,245,.62)");
       coreGlow.addColorStop(.22,"rgba(255,220,245,.28)");
       coreGlow.addColorStop(1,"rgba(120,155,255,0)");
-      c.globalAlpha = .84 + .10 * Math.sin(seconds * 0.32);
+      c.globalAlpha = .82 + .14 * Math.sin(seconds * 0.34);
       c.fillStyle = coreGlow;
       c.beginPath();
       c.ellipse(gx,gy,gr*.20,gr*.14,-.12,0,Math.PI*2);
