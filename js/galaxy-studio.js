@@ -126,7 +126,7 @@
         gifBackgroundName.textContent = "Could not load this GIF. Choose another file.";
         clearGifBackgroundBtn.disabled = true;
       };
-      image.src = URL.createObjectURL(file);
+      image.src = gifBackgroundObjectUrl;
     } catch (error) {
       stopGifBackground();
       gifBackgroundName.textContent = "Could not decode this GIF: " + (error.message || "unsupported format");
@@ -143,7 +143,7 @@
       return;
     }
     if (gifBackgroundObjectUrl) URL.revokeObjectURL(gifBackgroundObjectUrl);
-    gifBackgroundObjectUrl = null;
+    gifBackgroundObjectUrl = URL.createObjectURL(file);
     gifBackgroundName.textContent = "Decoding GIF frames...";
     clearGifBackgroundBtn.disabled = true;
     loadGifBackground(file);
