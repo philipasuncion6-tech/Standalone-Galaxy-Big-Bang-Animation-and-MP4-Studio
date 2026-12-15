@@ -296,7 +296,7 @@
 
   function paintBackground(target) {
     const bg = target;
-    const cx = W * 0.5, cy = H * 0.47, radius = Math.min(W, H) * 0.455;
+    const cx = W * 0.5, cy = H * 0.47, radius = Math.min(W, H) * 0.49;
     const base = bg.createRadialGradient(cx, cy, 2, cx, cy, radius * 2.15);
     // Lift the deep-space floor so the portrait canvas stays richly nebular,
     // while preserving a dark navy edge instead of a broad near-black vignette.
@@ -439,6 +439,57 @@
     vignette.addColorStop(1, "rgba(0,0,0,.14)");
     bg.fillStyle = vignette;
     bg.fillRect(0, 0, W, H);
+  }
+
+  // Two low-resolution, pre-rendered nebula veils keep motion alive without
+  // rebuilding expensive gradients on every animation frame.
+  function createNebulaFlowLayer(blobs) {
+    const layer = document.createElement("canvas");
+    layer.width = 270;
+    layer.height = 480;
+    const layerContext = layer.getContext("2d");
+    for (const blob of blobs) {
+      const haze = layerContext.createRadialGradient(blob.x, blob.y, 1, blob.x, blob.y, blob.radius);
+      haze.addColorStop(0, blob.center);
+      haze.addColorStop(.48, blob.mid);
+      haze.addColorStop(1, "rgba(0,0,0,0)");
+      layerContext.fillStyle = haze;
+      layerContext.fillRect(0, 0, layer.width, layer.height);
+    }
+    return layer;
+  }
+
+  const nebulaFlowLayers = [
+    createNebulaFlowLayer([
+      {x:48,y:112,radius:178,center:"rgba(75,145,255,.34)",mid:"rgba(65,115,235,.07)"},
+      {x:208,y:218,radius:190,center:"rgba(190,86,220,.25)",mid:"rgba(170,75,205,.055)"},
+      {x:112,y:402,radius:164,center:"rgba(48,190,205,.23)",mid:"rgba(45,160,195,.05)"}
+    ]),
+    createNebulaFlowLayer([
+      {x:214,y:70,radius:178,center:"rgba(245,174,112,.20)",mid:"rgba(220,140,105,.045)"},
+      {x:64,y:282,radius:190,center:"rgba(224,92,165,.23)",mid:"rgba(195,75,155,.05)"},
+      {x:212,y:430,radius:158,center:"rgba(85,135,245,.20)",mid:"rgba(70,115,220,.045)"}
+    ])
+  ];
+
+  function drawNebulaFlow(c, seconds, renderMode) {
+    const mobile = renderMode === "mobile";
+    c.save();
+    c.globalCompositeOperation = "screen";
+    for (let i = 0; i < nebulaFlowLayers.length; i++) {
+      const driftX = Math.sin(seconds * .105 + i * 2.1) * (mobile ? 4 : 6);
+      const driftY = Math.cos(seconds * .087 + i * 1.7) * (mobile ? 5 : 7);
+      const rotation = seconds * (i === 0 ? .0028 : -.0023);
+      const scale = 1 + Math.sin(seconds * .075 + i) * .009;
+      c.save();
+      c.globalAlpha = mobile ? .27 : .34;
+      c.translate(W * .5 + driftX, H * .5 + driftY);
+      c.rotate(rotation);
+      c.scale(scale, scale);
+      c.drawImage(nebulaFlowLayers[i], -W * .5, -H * .5, W, H);
+      c.restore();
+    }
+    c.restore();
   }
 
   const background = document.createElement("canvas");
@@ -620,11 +671,14 @@
     };
     // Preserve the vivid Galaxy scene as the base layer; the planet GIF sits above it.
     c.drawImage(background,0,0,W,H);
+    // Slowly shifting nebula veils make the entire surrounding cloud field move;
+    // the galaxy remains anchored with no camera rotation or zoom.
+    drawNebulaFlow(c, seconds, renderMode);
 
     // Living Galaxy: fixed spiral structure with luminous waves and dust knots
     // travelling along the arms. The galaxy never spins or zooms.
     {
-      const gx = W * 0.5, gy = H * 0.47, gr = Math.min(W,H) * 0.455;
+      const gx = W * 0.5, gy = H * 0.47, gr = Math.min(W,H) * 0.49;
       const pulse = 0.86 + 0.14 * Math.sin(seconds * 0.34);
       c.save();
       c.globalCompositeOperation = "screen";
@@ -710,7 +764,7 @@
 
     // Restrained deep-space detail: fixed star positions and gentle twinkle.
     // The galaxy itself stays steady; no camera spin, zoom, drifting arms or particle storm.
-    const starCount = renderMode === "mobile" ? 82 : 126;
+    const starCount = renderMode === "mobile" ? 50 : 78;
     const starColors = ["#ffffff", "#b9dcff", "#d9c8ff", "#ffd9c2", "#9de8ef"];
     for (let i = 0; i < starCount; i++) {
       const seed = i * 91.73;
@@ -727,7 +781,7 @@
     c.globalAlpha = 1;
 
     // A few faint foreground stars add depth without crossing the galaxy like comets.
-    const accentCount = renderMode === "mobile" ? 8 : 13;
+    const accentCount = renderMode === "mobile" ? 5 : 8;
     for (let i = 0; i < accentCount; i++) {
       const seed = i * 47.19 + 13;
       const x = random(seed, 1) * W;
@@ -736,6 +790,33 @@
       const radius = 0.8 + random(seed, 3) * 0.65;
       c.globalAlpha = 0.3 + pulse * 0.45;
       c.fillStyle = i % 3 === 0 ? "#ffe5bf" : "#cdeaff";
+      c.beginPath();
+      c.arc(x, y, radius, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.globalAlpha = 1;
+
+    // A restrained field of drifting interstellar dust replaces some of the
+    // old fixed twinkles. Fewer total points, slow parallax, and no heavy blur.
+    const dustCount = renderMode === "mobile" ? 25 : 38;
+    for (let i = 0; i < dustCount; i++) {
+      const seed = i * 63.17 + 29;
+      const baseX = random(seed, 1) * W;
+      const baseY = random(seed, 2) * H;
+      const speed = .018 + random(seed, 3) * .026;
+      const phase = seed * .17;
+      const x = baseX + Math.sin(seconds * speed + phase) * 5.5;
+      const y = baseY + Math.cos(seconds * speed * .76 + phase) * 7;
+      const pulse = .5 + .5 * Math.sin(seconds * (.24 + random(seed, 4) * .22) + phase);
+      const radius = .45 + random(seed, 5) * .75;
+      c.globalAlpha = .10 + pulse * .22;
+      c.strokeStyle = i % 4 === 0 ? "#f5c9e8" : (i % 3 === 0 ? "#9eeaff" : "#c8d8ff");
+      c.lineWidth = .55 + radius * .25;
+      c.beginPath();
+      c.moveTo(x - .9, y - .5);
+      c.lineTo(x + .9, y + .5);
+      c.stroke();
+      c.fillStyle = "#ffffff";
       c.beginPath();
       c.arc(x, y, radius, 0, Math.PI * 2);
       c.fill();
