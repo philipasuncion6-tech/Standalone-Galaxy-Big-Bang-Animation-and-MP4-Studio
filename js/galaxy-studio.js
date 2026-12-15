@@ -30,49 +30,128 @@
   const gifBackgroundInput = document.getElementById("gifBackgroundFile");
   const clearGifBackgroundBtn = document.getElementById("clearGifBackgroundBtn");
   const gifBackgroundName = document.getElementById("gifBackgroundName");
-  const gifBackgroundImage = new Image();
-  gifBackgroundImage.id = "gifBackgroundDecoder";
-  // Keep the animated decoder in a real compositor-painted viewport layer.
-  // Chromium can leave very small image elements on their first GIF frame;
-  // use the source's natural-size plane with near-invisible opacity so its
-  // animation clock continues independently of the preview/export canvases.
-  Object.assign(gifBackgroundImage.style, {
-    position: "fixed", width: "320px", height: "240px", opacity: "0.01",
-    pointerEvents: "none", zIndex: "9999", left: "0", top: "0",
-    transform: "translateZ(0)", willChange: "opacity"
-  });
-  gifBackgroundImage.setAttribute("aria-hidden", "true");
-  document.body.appendChild(gifBackgroundImage);
+  // Decode GIF frames explicitly instead of relying on Chromium's animated
+  // HTMLImageElement clock (which can stall when sampled by canvas capture).
+  // The decoded frame canvas is shared by Preview and MP4 rendering.
+  const gifBackgroundFrameCanvas = document.createElement("canvas");
+  gifBackgroundFrameCanvas.id = "gifBackgroundFrameCanvas";
+  const gifBackgroundFrameContext = gifBackgroundFrameCanvas.getContext("2d");
+  let gifBackgroundDecoder = null;
+  let gifBackgroundFallbackImage = null;
+  let gifBackgroundFrameTimer = null;
   let gifBackgroundObjectUrl = null;
   let gifBackgroundReady = false;
+  let gifBackgroundFrameIndex = 0;
+  let gifBackgroundFrameCount = 0;
+
+  function stopGifBackground() {
+    if (gifBackgroundFrameTimer !== null) {
+      clearTimeout(gifBackgroundFrameTimer);
+      gifBackgroundFrameTimer = null;
+    }
+    if (gifBackgroundDecoder) {
+      try { gifBackgroundDecoder.close(); } catch (error) {}
+      gifBackgroundDecoder = null;
+    }
+    if (gifBackgroundFallbackImage) {
+      gifBackgroundFallbackImage.onload = null;
+      gifBackgroundFallbackImage.onerror = null;
+      gifBackgroundFallbackImage = null;
+    }
+    gifBackgroundReady = false;
+    gifBackgroundFrameIndex = 0;
+    gifBackgroundFrameCount = 0;
+    gifBackgroundFrameCanvas.width = 0;
+    gifBackgroundFrameCanvas.height = 0;
+  }
+
+  async function loadGifBackground(file) {
+    stopGifBackground();
+    try {
+      if (typeof ImageDecoder !== "undefined") {
+        const bytes = await file.arrayBuffer();
+        const decoder = new ImageDecoder({ data: bytes, type: "image/gif" });
+        await decoder.tracks.ready;
+        const track = decoder.tracks.selectedTrack;
+        const frameCount = Math.max(1, track.frameCount || 1);
+        const first = await decoder.decode({ frameIndex: 0, completeFramesOnly: true });
+        const firstFrame = first.image;
+        gifBackgroundFrameCanvas.width = firstFrame.displayWidth || firstFrame.codedWidth;
+        gifBackgroundFrameCanvas.height = firstFrame.displayHeight || firstFrame.codedHeight;
+        gifBackgroundFrameContext.drawImage(firstFrame, 0, 0);
+        const firstDuration = Math.max(20, (firstFrame.duration || 100000) / 1000);
+        firstFrame.close();
+        gifBackgroundDecoder = decoder;
+        gifBackgroundFrameCount = frameCount;
+        gifBackgroundFrameIndex = 1;
+        gifBackgroundReady = true;
+        gifBackgroundName.textContent = file.name + " · animated GIF background active";
+        clearGifBackgroundBtn.disabled = false;
+
+        const advanceFrame = async () => {
+          if (!gifBackgroundDecoder || !gifBackgroundReady) return;
+          try {
+            const decoded = await gifBackgroundDecoder.decode({
+              frameIndex: gifBackgroundFrameIndex,
+              completeFramesOnly: true
+            });
+            const frame = decoded.image;
+            gifBackgroundFrameContext.clearRect(0, 0, gifBackgroundFrameCanvas.width, gifBackgroundFrameCanvas.height);
+            gifBackgroundFrameContext.drawImage(frame, 0, 0);
+            const duration = Math.max(20, (frame.duration || 100000) / 1000);
+            frame.close();
+            gifBackgroundFrameIndex = (gifBackgroundFrameIndex + 1) % gifBackgroundFrameCount;
+            gifBackgroundFrameTimer = setTimeout(advanceFrame, duration);
+          } catch (error) {
+            gifBackgroundName.textContent = "GIF playback stopped: " + (error.message || "decode error");
+          }
+        };
+        gifBackgroundFrameTimer = setTimeout(advanceFrame, firstDuration);
+        return;
+      }
+
+      // Compatibility fallback for browsers without WebCodecs ImageDecoder.
+      const image = new Image();
+      gifBackgroundFallbackImage = image;
+      image.onload = () => {
+        if (gifBackgroundFallbackImage !== image) return;
+        gifBackgroundFrameCanvas.width = image.naturalWidth;
+        gifBackgroundFrameCanvas.height = image.naturalHeight;
+        gifBackgroundFrameContext.drawImage(image, 0, 0);
+        gifBackgroundReady = true;
+        gifBackgroundName.textContent = file.name + " · GIF background active (browser decoder)";
+        clearGifBackgroundBtn.disabled = false;
+      };
+      image.onerror = () => {
+        gifBackgroundName.textContent = "Could not load this GIF. Choose another file.";
+        clearGifBackgroundBtn.disabled = true;
+      };
+      image.src = URL.createObjectURL(file);
+    } catch (error) {
+      stopGifBackground();
+      gifBackgroundName.textContent = "Could not decode this GIF: " + (error.message || "unsupported format");
+      clearGifBackgroundBtn.disabled = true;
+    }
+  }
+
   gifBackgroundInput.addEventListener("change", () => {
     const file = gifBackgroundInput.files && gifBackgroundInput.files[0];
     if (!file) return;
-    if (file.type !== "image/gif" && !/\.gif$/i.test(file.name)) {
+    if (file.type !== "image/gif" && !/\\.gif$/i.test(file.name)) {
       gifBackgroundName.textContent = "Please select a GIF image.";
       gifBackgroundInput.value = "";
       return;
     }
     if (gifBackgroundObjectUrl) URL.revokeObjectURL(gifBackgroundObjectUrl);
-    gifBackgroundObjectUrl = URL.createObjectURL(file);
-    gifBackgroundReady = false;
-    gifBackgroundImage.onload = () => {
-      gifBackgroundReady = true;
-      gifBackgroundName.textContent = file.name + " · animated GIF background active";
-      clearGifBackgroundBtn.disabled = false;
-    };
-    gifBackgroundImage.onerror = () => {
-      gifBackgroundReady = false;
-      gifBackgroundName.textContent = "Could not load this GIF. Choose another file.";
-      clearGifBackgroundBtn.disabled = true;
-    };
-    gifBackgroundImage.src = gifBackgroundObjectUrl;
+    gifBackgroundObjectUrl = null;
+    gifBackgroundName.textContent = "Decoding GIF frames...";
+    clearGifBackgroundBtn.disabled = true;
+    loadGifBackground(file);
   });
   clearGifBackgroundBtn.addEventListener("click", () => {
+    stopGifBackground();
     if (gifBackgroundObjectUrl) URL.revokeObjectURL(gifBackgroundObjectUrl);
     gifBackgroundObjectUrl = null;
-    gifBackgroundImage.removeAttribute("src");
-    gifBackgroundReady = false;
     gifBackgroundInput.value = "";
     gifBackgroundName.textContent = "Original Galaxy background active";
     clearGifBackgroundBtn.disabled = true;
@@ -440,10 +519,10 @@
     const breathe=1+Math.sin(seconds*.43)*.018;
     c.scale(breathe,breathe);
     c.translate(-cx,-cy);
-    if (gifBackgroundReady && gifBackgroundImage.complete && gifBackgroundImage.naturalWidth > 0) {
+    if (gifBackgroundReady && gifBackgroundFrameCanvas.width > 0) {
       // Draw the animated GIF as the independent background layer.
       // Repeated drawImage calls sample its current animation frame in preview and export.
-      c.drawImage(gifBackgroundImage, 0, 0, W, H);
+      c.drawImage(gifBackgroundFrameCanvas, 0, 0, W, H);
     } else {
       c.drawImage(background,0,0,W,H);
     }
