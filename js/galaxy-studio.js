@@ -298,20 +298,20 @@
     const bg = target;
     const cx = W * 0.5, cy = H * 0.47, radius = Math.min(W, H) * 0.455;
     const base = bg.createRadialGradient(cx, cy, 2, cx, cy, radius * 2.15);
-    base.addColorStop(0, "#10142c");
-    base.addColorStop(.34, "#090e22");
-    base.addColorStop(.72, "#050a19");
-    base.addColorStop(1, "#02040d");
+    base.addColorStop(0, "#34345f");
+    base.addColorStop(.34, "#171d3d");
+    base.addColorStop(.72, "#090f25");
+    base.addColorStop(1, "#030713");
     bg.fillStyle = base;
     bg.fillRect(0, 0, W, H);
 
     // Broad, low-contrast interstellar clouds establish depth without a neon haze.
     const clouds = [
-      [cx - radius*.48, cy - radius*.34, radius*.78, "rgba(91,112,214,.19)"],
-      [cx + radius*.48, cy - radius*.12, radius*.86, "rgba(42,155,190,.16)"],
-      [cx + radius*.16, cy + radius*.46, radius*.82, "rgba(174,64,139,.14)"],
-      [cx - radius*.62, cy + radius*.28, radius*.66, "rgba(48,126,154,.12)"],
-      [cx + radius*.10, cy - radius*.62, radius*.55, "rgba(206,151,91,.10)"]
+      [cx - radius*.48, cy - radius*.34, radius*.78, "rgba(105,132,255,.34)"],
+      [cx + radius*.48, cy - radius*.12, radius*.86, "rgba(42,190,220,.30)"],
+      [cx + radius*.16, cy + radius*.46, radius*.82, "rgba(220,75,170,.28)"],
+      [cx - radius*.62, cy + radius*.28, radius*.66, "rgba(48,160,190,.24)"],
+      [cx + radius*.10, cy - radius*.62, radius*.55, "rgba(235,170,105,.22)"]
     ];
     for (const cloud of clouds) {
       const haze = bg.createRadialGradient(cloud[0], cloud[1], 1, cloud[0], cloud[1], cloud[2]);
@@ -324,15 +324,15 @@
 
     // Two broad logarithmic spiral arms, built from layered soft strokes.
     const armColors = [
-      ["rgba(115,157,255,.025)", "rgba(120,177,255,.20)", "rgba(205,190,255,.02)"],
-      ["rgba(65,193,208,.018)", "rgba(218,126,190,.17)", "rgba(245,185,130,.015)"]
+      ["rgba(115,157,255,.12)", "rgba(120,177,255,.48)", "rgba(205,190,255,.10)"],
+      ["rgba(65,193,208,.10)", "rgba(218,126,190,.42)", "rgba(245,185,130,.09)"]
     ];
     for (let arm = 0; arm < 2; arm++) {
       for (const layer of [
-        { width: 62, alpha: .20, blur: 18 },
-        { width: 34, alpha: .30, blur: 11 },
-        { width: 13, alpha: .34, blur: 5 },
-        { width: 3.2, alpha: .44, blur: 1 }
+        { width: 76, alpha: .42, blur: 26 },
+        { width: 42, alpha: .48, blur: 17 },
+        { width: 19, alpha: .58, blur: 9 },
+        { width: 5.2, alpha: .72, blur: 3 }
       ]) {
         bg.save();
         bg.globalAlpha = layer.alpha;
@@ -396,10 +396,10 @@
 
     // Dense but restrained central bulge and luminous galactic nucleus.
     const bulge = bg.createRadialGradient(cx, cy, 1, cx, cy, radius * .29);
-    bulge.addColorStop(0, "rgba(255,244,222,.72)");
-    bulge.addColorStop(.10, "rgba(255,220,197,.43)");
-    bulge.addColorStop(.28, "rgba(220,190,255,.22)");
-    bulge.addColorStop(.62, "rgba(125,137,231,.075)");
+    bulge.addColorStop(0, "rgba(255,250,235,.96)");
+    bulge.addColorStop(.10, "rgba(255,220,197,.68)");
+    bulge.addColorStop(.28, "rgba(220,190,255,.40)");
+    bulge.addColorStop(.62, "rgba(125,137,231,.16)");
     bulge.addColorStop(1, "rgba(80,100,190,0)");
     bg.fillStyle = bulge;
     bg.beginPath();
@@ -407,9 +407,9 @@
     bg.fill();
 
     const core = bg.createRadialGradient(cx, cy, 0, cx, cy, radius*.075);
-    core.addColorStop(0, "rgba(255,255,245,.96)");
-    core.addColorStop(.10, "rgba(255,233,220,.86)");
-    core.addColorStop(.30, "rgba(215,203,255,.43)");
+    core.addColorStop(0, "rgba(255,255,255,1)");
+    core.addColorStop(.10, "rgba(255,233,220,.98)");
+    core.addColorStop(.30, "rgba(215,203,255,.62)");
     core.addColorStop(1, "rgba(132,145,255,0)");
     bg.fillStyle = core;
     bg.beginPath();
@@ -431,8 +431,8 @@
 
     const vignette = bg.createRadialGradient(cx, cy, radius*.45, cx, cy, radius*1.75);
     vignette.addColorStop(0, "rgba(0,0,0,0)");
-    vignette.addColorStop(.72, "rgba(0,0,0,.12)");
-    vignette.addColorStop(1, "rgba(0,0,0,.68)");
+    vignette.addColorStop(.72, "rgba(0,0,0,.06)");
+    vignette.addColorStop(1, "rgba(0,0,0,.34)");
     bg.fillStyle = vignette;
     bg.fillRect(0, 0, W, H);
   }
@@ -616,6 +616,67 @@
     };
     // Preserve the vivid Galaxy scene as the base layer; the planet GIF sits above it.
     c.drawImage(background,0,0,W,H);
+
+    // Living Galaxy: fixed spiral structure with luminous waves and dust knots
+    // travelling along the arms. The galaxy never spins or zooms.
+    {
+      const gx = W * 0.5, gy = H * 0.47, gr = Math.min(W,H) * 0.455;
+      const pulse = 0.78 + 0.22 * Math.sin(seconds * 1.7);
+      c.save();
+      c.globalCompositeOperation = "screen";
+      for (let arm = 0; arm < 2; arm++) {
+        const phase = (seconds * 0.72 + arm * 0.5) % 1;
+        const gradient = c.createLinearGradient(gx-gr, gy-gr, gx+gr, gy+gr);
+        gradient.addColorStop(0, "rgba(100,170,255,0)");
+        gradient.addColorStop(.45, arm ? "rgba(255,125,205,.52)" : "rgba(105,185,255,.58)");
+        gradient.addColorStop(1, "rgba(255,220,170,0)");
+        c.strokeStyle = gradient;
+        c.lineCap = "round";
+        c.lineWidth = 15;
+        c.shadowColor = arm ? "#ff75c8" : "#79c9ff";
+        c.shadowBlur = 22;
+        c.globalAlpha = .42 * pulse;
+        c.beginPath();
+        for (let step = 0; step <= 260; step++) {
+          const t = .20 + step / 260 * Math.PI * 3.05;
+          const r = gr * .045 * Math.exp(.205 * t);
+          const a = t + arm * Math.PI + .22;
+          const x = gx + Math.cos(a) * r * 1.16;
+          const y = gy + Math.sin(a) * r * .88;
+          if (!step) c.moveTo(x,y); else c.lineTo(x,y);
+        }
+        c.stroke();
+
+        // Moving bright knots create visible motion without moving the spiral itself.
+        for (let k = 0; k < 7; k++) {
+          const travel = (phase + k / 7) % 1;
+          const t = .35 + travel * Math.PI * 2.85;
+          const r = gr * .05 * Math.exp(.205 * t);
+          const a = t + arm * Math.PI + .22;
+          const x = gx + Math.cos(a) * r * 1.16;
+          const y = gy + Math.sin(a) * r * .88;
+          const glow = .55 + .45 * Math.sin(seconds * 3.2 + k * 1.7 + arm);
+          c.globalAlpha = .38 + glow * .42;
+          c.fillStyle = arm ? "#ffc1e8" : "#b8e7ff";
+          c.shadowColor = c.fillStyle;
+          c.shadowBlur = 15 + glow * 13;
+          c.beginPath();
+          c.arc(x,y,1.5 + glow * 2.1,0,Math.PI*2);
+          c.fill();
+        }
+      }
+      // Breathing galactic nucleus: light pulses, but its position and scale stay fixed.
+      const coreGlow = c.createRadialGradient(gx,gy,1,gx,gy,gr*.17);
+      coreGlow.addColorStop(0,"rgba(255,255,245,.62)");
+      coreGlow.addColorStop(.22,"rgba(255,220,245,.28)");
+      coreGlow.addColorStop(1,"rgba(120,155,255,0)");
+      c.globalAlpha = .72 + .20 * Math.sin(seconds * 2.1);
+      c.fillStyle = coreGlow;
+      c.beginPath();
+      c.ellipse(gx,gy,gr*.20,gr*.14,-.12,0,Math.PI*2);
+      c.fill();
+      c.restore();
+    }
     if (gifBackgroundReady && gifBackgroundFrameCanvas.width > 0) {
       // The WebCodecs path advances decoded frames independently; keep the planet at a fixed size.
       drawContainedPlanetGif(gifBackgroundFrameCanvas, gifBackgroundFrameCanvas.width, gifBackgroundFrameCanvas.height);
