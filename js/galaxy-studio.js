@@ -517,18 +517,25 @@
     c.fillStyle="#050817"; c.fillRect(0,0,W,H);
     const cx=W*.5,cy=H*.5,maxR=Math.min(W,H)*.46;
     c.save();
-    c.translate(cx,cy);
-    c.rotate(Math.sin(seconds*.19)*.012);
-    const breathe=1+Math.sin(seconds*.43)*.018;
-    c.scale(breathe,breathe);
-    c.translate(-cx,-cy);
+    // Keep the scene and selected GIF steady: no whole-canvas rotation or breathing zoom.
+    // Landscape planet GIFs are treated as centered foreground artwork over the Galaxy,
+    // preserving their aspect ratio instead of stretching/cropping them to fill portrait video.
+    const drawContainedPlanetGif = (source, sourceWidth, sourceHeight) => {
+      if (!sourceWidth || !sourceHeight) return;
+      const maxGifWidth = W * 0.56;
+      const maxGifHeight = H * 0.28;
+      const fitScale = Math.min(maxGifWidth / sourceWidth, maxGifHeight / sourceHeight, 1);
+      const drawWidth = sourceWidth * fitScale;
+      const drawHeight = sourceHeight * fitScale;
+      c.drawImage(source, (W - drawWidth) / 2, (H - drawHeight) / 2, drawWidth, drawHeight);
+    };
     if (gifBackgroundReady && gifBackgroundFrameCanvas.width > 0) {
-      // The WebCodecs path advances its decoded frame canvas independently.
-      c.drawImage(gifBackgroundFrameCanvas, 0, 0, W, H);
+      // The WebCodecs path advances decoded frames independently; keep the planet at a fixed size.
+      drawContainedPlanetGif(gifBackgroundFrameCanvas, gifBackgroundFrameCanvas.width, gifBackgroundFrameCanvas.height);
     } else if (gifBackgroundReady && gifBackgroundFallbackImage &&
                gifBackgroundFallbackImage.complete && gifBackgroundFallbackImage.naturalWidth > 0) {
-      // Compatibility path: sample the browser's animated GIF image directly.
-      c.drawImage(gifBackgroundFallbackImage, 0, 0, W, H);
+      // Compatibility path uses the same proportional sizing as WebCodecs.
+      drawContainedPlanetGif(gifBackgroundFallbackImage, gifBackgroundFallbackImage.naturalWidth, gifBackgroundFallbackImage.naturalHeight);
     } else {
       c.drawImage(background,0,0,W,H);
     }
