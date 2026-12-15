@@ -884,6 +884,11 @@
     const mobile=window.matchMedia("(max-width:600px), (pointer:coarse)").matches;
     const outW=mobile?720:1080,outH=mobile?1280:1920,scale=outW/W;
     const render=document.createElement("canvas");render.width=outW;render.height=outH;
+    // Keep the capture source in the rendered document. Chromium may throttle
+    // captureStream frames from a detached canvas, producing only a few frames.
+    render.setAttribute("aria-hidden","true");
+    render.style.cssText="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0.01;pointer-events:none;z-index:-1;";
+    document.body.appendChild(render);
     const rctx=render.getContext("2d");rctx.scale(scale,scale);
     const recipient=document.getElementById("recipient").value.trim()||"Someone Special";
     const caption=captionInput.value.trim()||"With Love";
@@ -1009,6 +1014,7 @@
       if(recorder&&recorder.state==="recording")recorder.stop();
       if(hasAudio)audioElement.pause();
       if(stream)stream.getTracks().forEach(track=>track.stop());
+      if(render&&render.isConnected)render.remove();
       if(ffmpeg){try{ffmpeg.terminate();}catch(e){}}
       paused = previewWasPaused;
       exportBtn.disabled=false;
