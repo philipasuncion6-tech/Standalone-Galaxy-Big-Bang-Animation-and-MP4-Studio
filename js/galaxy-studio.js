@@ -298,25 +298,29 @@
     const bg = target;
     const cx = W * 0.5, cy = H * 0.47, radius = Math.min(W, H) * 0.455;
     const base = bg.createRadialGradient(cx, cy, 2, cx, cy, radius * 2.15);
-    base.addColorStop(0, "#34345f");
-    base.addColorStop(.34, "#171d3d");
-    base.addColorStop(.72, "#090f25");
-    base.addColorStop(1, "#030713");
+    // Lift the deep-space floor so the portrait canvas stays richly nebular,
+    // while preserving a dark navy edge instead of a broad near-black vignette.
+    base.addColorStop(0, "#41466f");
+    base.addColorStop(.34, "#252e54");
+    base.addColorStop(.72, "#111d39");
+    base.addColorStop(1, "#081326");
     bg.fillStyle = base;
     bg.fillRect(0, 0, W, H);
 
     // Broad, low-contrast interstellar clouds establish depth without a neon haze.
+    // Wider, overlapping nebula veils brighten the portrait around the
+    // existing spiral; they do not enlarge, rotate, or move the galaxy itself.
     const clouds = [
-      [cx - radius*.48, cy - radius*.34, radius*.78, "rgba(105,132,255,.34)"],
-      [cx + radius*.48, cy - radius*.12, radius*.86, "rgba(42,190,220,.30)"],
-      [cx + radius*.16, cy + radius*.46, radius*.82, "rgba(220,75,170,.28)"],
-      [cx - radius*.62, cy + radius*.28, radius*.66, "rgba(48,160,190,.24)"],
-      [cx + radius*.10, cy - radius*.62, radius*.55, "rgba(235,170,105,.22)"]
+      [cx - radius*.48, cy - radius*.34, radius*1.18, "rgba(105,132,255,.38)"],
+      [cx + radius*.48, cy - radius*.12, radius*1.26, "rgba(42,190,220,.34)"],
+      [cx + radius*.16, cy + radius*.46, radius*1.22, "rgba(220,75,170,.33)"],
+      [cx - radius*.62, cy + radius*.28, radius*1.08, "rgba(48,160,190,.29)"],
+      [cx + radius*.10, cy - radius*.62, radius*1.02, "rgba(235,170,105,.27)"]
     ];
     for (const cloud of clouds) {
       const haze = bg.createRadialGradient(cloud[0], cloud[1], 1, cloud[0], cloud[1], cloud[2]);
       haze.addColorStop(0, cloud[3]);
-      haze.addColorStop(.42, cloud[3].replace(/,[^,]+\)$/, ",.055)"));
+      haze.addColorStop(.42, cloud[3].replace(/,[^,]+\)$/, ",.085)"));
       haze.addColorStop(1, "rgba(2,5,15,0)");
       bg.fillStyle = haze;
       bg.fillRect(0, 0, W, H);
@@ -360,9 +364,9 @@
 
       // Dark dust lanes run along the inner edge of each arm.
       bg.save();
-      bg.globalAlpha = .58;
-      bg.strokeStyle = "rgba(1,4,13,.62)";
-      bg.lineWidth = 13;
+      bg.globalAlpha = .34;
+      bg.strokeStyle = "rgba(1,4,13,.42)";
+      bg.lineWidth = 10;
       bg.lineCap = "round";
       bg.beginPath();
       for (let step = 0; step <= 220; step++) {
@@ -431,8 +435,8 @@
 
     const vignette = bg.createRadialGradient(cx, cy, radius*.45, cx, cy, radius*1.75);
     vignette.addColorStop(0, "rgba(0,0,0,0)");
-    vignette.addColorStop(.72, "rgba(0,0,0,.06)");
-    vignette.addColorStop(1, "rgba(0,0,0,.34)");
+    vignette.addColorStop(.72, "rgba(0,0,0,.025)");
+    vignette.addColorStop(1, "rgba(0,0,0,.14)");
     bg.fillStyle = vignette;
     bg.fillRect(0, 0, W, H);
   }
