@@ -31,6 +31,14 @@
   const clearGifBackgroundBtn = document.getElementById("clearGifBackgroundBtn");
   const gifBackgroundName = document.getElementById("gifBackgroundName");
   const gifBackgroundImage = new Image();
+  // Keep the animated image in the document (visually hidden) so mobile and
+  // headless browsers continue advancing GIF frames while canvas samples it.
+  Object.assign(gifBackgroundImage.style, {
+    position: "fixed", width: "1px", height: "1px", opacity: "0",
+    pointerEvents: "none", zIndex: "-1", left: "0", top: "0"
+  });
+  gifBackgroundImage.setAttribute("aria-hidden", "true");
+  document.body.appendChild(gifBackgroundImage);
   let gifBackgroundObjectUrl = null;
   let gifBackgroundReady = false;
   gifBackgroundInput.addEventListener("change", () => {
