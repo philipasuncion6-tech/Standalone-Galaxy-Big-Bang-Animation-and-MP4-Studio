@@ -32,11 +32,12 @@
   const gifBackgroundName = document.getElementById("gifBackgroundName");
   const gifBackgroundImage = new Image();
   gifBackgroundImage.id = "gifBackgroundDecoder";
-  // Keep the animated decoder in the visible viewport. Some mobile and
-  // headless browsers throttle GIF frames when the source is fully off-screen.
-  // A nearly transparent 1px element avoids a visible mark while remaining paintable.
+  // Keep a small but genuinely paintable decoder surface in the viewport.
+  // Tiny 1px / near-zero-opacity elements can have animated image frames
+  // throttled by Chromium even though the initial GIF frame has loaded.
+  // The 32px decoder stays visually unobtrusive while allowing frame updates.
   Object.assign(gifBackgroundImage.style, {
-    position: "fixed", width: "1px", height: "1px", opacity: "0.001",
+    position: "fixed", width: "32px", height: "32px", opacity: "0.08",
     pointerEvents: "none", zIndex: "0", left: "0", top: "0"
   });
   gifBackgroundImage.setAttribute("aria-hidden", "true");
