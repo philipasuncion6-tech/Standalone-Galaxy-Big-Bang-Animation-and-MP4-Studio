@@ -867,6 +867,11 @@
   pauseBtn.addEventListener("click",()=>{paused=true;pauseBtn.hidden=true;resumeBtn.hidden=false;});
   resumeBtn.addEventListener("click",()=>{paused=false;previewStart=performance.now();pauseBtn.hidden=false;resumeBtn.hidden=true;});
 
+  const withTimeout = (promise, ms, label) => Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error(label + " timed out after " + Math.round(ms / 1000) + " seconds.")), ms))
+  ]);
+
   exportBtn.addEventListener("click",async()=>{
     if(exportBtn.disabled)return;
     if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){
@@ -965,14 +970,14 @@
         }
       });
       const base=new URL("assets/",document.baseURI).href;
-      await ffmpeg.load({
+      await withTimeout(ffmpeg.load({
         coreURL:base+"ffmpeg-core-esm.js",
         wasmURL:base+"ffmpeg-core-esm.wasm",
         classWorkerURL:base+"814.ffmpeg.js"
-      });
+      }), 90000, "FFmpeg engine loading");
       status.textContent="Converting Galaxy animation to MP4...";
       await ffmpeg.writeFile("galaxy-input.webm",await fetchFile(webmBlob));
-      await ffmpeg.exec(["-i","galaxy-input.webm","-map","0:v:0","-map","0:a?","-c:v","mpeg4","-b:v","4500k","-maxrate","5500k","-bufsize","9000k","-threads","1","-r","30","-pix_fmt","yuv420p","-c:a","aac","-b:a","192k","-movflags","+faststart","Galaxy-Big-Bang-Love-Note.mp4"]);
+      await withTimeout(ffmpeg.exec(["-i","galaxy-input.webm","-map","0:v:0","-map","0:a?","-c:v","mpeg4","-b:v","4500k","-maxrate","5500k","-bufsize","9000k","-threads","1","-r","30","-pix_fmt","yuv420p","-c:a","aac","-b:a","192k","-movflags","+faststart","Galaxy-Big-Bang-Love-Note.mp4"]), 180000, "MP4 encoding");
       const data=await ffmpeg.readFile("Galaxy-Big-Bang-Love-Note.mp4");
       const mp4Blob=new Blob([data],{type:"video/mp4"});
       const url=URL.createObjectURL(mp4Blob);
