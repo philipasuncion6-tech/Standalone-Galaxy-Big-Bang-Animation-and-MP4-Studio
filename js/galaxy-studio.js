@@ -998,7 +998,13 @@
       }), 90000, "FFmpeg engine loading");
       status.textContent="Converting Galaxy animation to MP4...";
       await ffmpeg.writeFile("galaxy-input.webm",await fetchFile(webmBlob));
-      await withTimeout(ffmpeg.exec(["-i","galaxy-input.webm","-map","0:v:0","-map","0:a?","-c:v","mpeg4","-b:v","4500k","-maxrate","5500k","-bufsize","9000k","-threads","1","-r","30","-pix_fmt","yuv420p","-c:a","aac","-b:a","192k","-movflags","+faststart","Galaxy-Big-Bang-Love-Note.mp4"]), 180000, "MP4 encoding");
+      // Mobile WebAssembly encoding is substantially slower than desktop.
+      // Use two encoder threads and a mobile-friendly bitrate, while allowing
+      // long songs enough time to finish instead of failing at three minutes.
+      const encodeBitrate = mobile ? "2800k" : "4500k";
+      const encodeMaxrate = mobile ? "3500k" : "5500k";
+      const encodeBufsize = mobile ? "5600k" : "9000k";
+      await withTimeout(ffmpeg.exec(["-i","galaxy-input.webm","-map","0:v:0","-map","0:a?","-c:v","mpeg4","-b:v",encodeBitrate,"-maxrate",encodeMaxrate,"-bufsize",encodeBufsize,"-threads","2","-r","30","-pix_fmt","yuv420p","-c:a","aac","-b:a","160k","-movflags","+faststart","Galaxy-Big-Bang-Love-Note.mp4"]), 600000, "MP4 encoding");
       const data=await ffmpeg.readFile("Galaxy-Big-Bang-Love-Note.mp4");
       const mp4Blob=new Blob([data],{type:"video/mp4"});
       const url=URL.createObjectURL(mp4Blob);
