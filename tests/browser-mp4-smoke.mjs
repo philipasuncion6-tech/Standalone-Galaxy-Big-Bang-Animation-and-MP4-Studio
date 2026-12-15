@@ -24,14 +24,15 @@ try {
   await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle", timeout: 60000 });
 
   // Confirm the Galaxy itself animates, not merely the Preview refreshes.
-  const galaxyFrameA = await page.locator("#galaxyCanvas").evaluate(canvas => {
+  await page.locator("#galaxyCanvas").evaluate(canvas => {
     const context = canvas.getContext("2d", { willReadFrequently: true });
-    return Array.from(context.getImageData(35, 220, 470, 470).data);
+    window.__galaxyFrameA = context.getImageData(35, 220, 470, 470).data;
   });
   await page.waitForTimeout(900);
-  const galaxyMotion = await page.locator("#galaxyCanvas").evaluate((canvas, first) => {
+  const galaxyMotion = await page.locator("#galaxyCanvas").evaluate(canvas => {
     const context = canvas.getContext("2d", { willReadFrequently: true });
     const current = context.getImageData(35, 220, 470, 470).data;
+    const first = window.__galaxyFrameA;
     let changed = 0, totalDelta = 0;
     for (let i = 0; i < current.length; i += 4) {
       const delta = Math.abs(current[i] - first[i]) +
@@ -41,7 +42,7 @@ try {
       totalDelta += delta;
     }
     return { changed, totalDelta };
-  }, galaxyFrameA);
+  });
   if (galaxyMotion.changed < 180 || galaxyMotion.totalDelta < 12000) {
     throw new Error("Galaxy spiral animation is too static: " + JSON.stringify(galaxyMotion));
   }
