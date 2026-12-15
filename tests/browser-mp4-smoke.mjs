@@ -73,8 +73,52 @@ try {
   if (!sweepWidths.some(width => width > 8)) throw new Error("Timed karaoke highlight sweep did not advance with the LRC interval.");
   await page.locator("#audioPauseBtn").click();
 
+  // Load a generated two-frame GIF and verify the explicit decoded-frame canvas advances.
+  await page.locator("#gifBackgroundFile").setInputFiles("/tmp/animated-background.gif");
+  await page.waitForFunction(() => document.querySelector("#gifBackgroundName").textContent.includes("animated GIF background active"), null, { timeout: 10000 });
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector("#gifBackgroundFrameCanvas");
+    return canvas && canvas.width > 0 && canvas.height > 0;
+  }, null, { timeout: 5000 });
+  await page.evaluate(() => {
+    window.__gifFrameColors = [];
+    const source = document.querySelector("#gifBackgroundFrameCanvas");
+    const probe = document.createElement("canvas");
+    probe.width = 2; probe.height = 2;
+    const probeContext = probe.getContext("2d", { willReadFrequently: true });
+    const sampleFrame = () => {
+      probeContext.clearRect(0, 0, 2, 2);
+      probeContext.drawImage(source, 0, 0, 2, 2);
+      const pixel = probeContext.getImageData(0, 0, 1, 1).data;
+      window.__gifFrameColors.push([pixel[0], pixel[1], pixel[2]].join(","));
+      if (new Set(window.__gifFrameColors).size < 2 && window.__gifFrameColors.length < 120) {
+        requestAnimationFrame(sampleFrame);
+      }
+    };
+    requestAnimationFrame(sampleFrame);
+  });
+  await page.waitForFunction(() => new Set(window.__gifFrameColors || []).size >= 2, null, { timeout: 10000 });
+  if (await page.locator("#clearGifBackgroundBtn").isDisabled()) throw new Error("GIF Remove control did not enable after loading.");
+
+  // Instrument only the visible Preview canvas. Export uses a separate offscreen canvas. Export uses a separate offscreen canvas.
+  await page.evaluate(() => {
+    window.__visiblePreviewFrames = 0;
+    const originalClearRect = CanvasRenderingContext2D.prototype.clearRect;
+    CanvasRenderingContext2D.prototype.clearRect = function(...args) {
+      if (this.canvas && this.canvas.id === "galaxyCanvas") window.__visiblePreviewFrames++;
+      return originalClearRect.apply(this, args);
+    };
+  });
+
   const downloadPromise = page.waitForEvent("download", { timeout: 300000 });
   await page.locator("#exportBtn").click();
+  await page.waitForFunction(() => document.querySelector("#exportBtn").disabled, null, { timeout: 10000 });
+  const previewFramesAtExportStart = await page.evaluate(() => window.__visiblePreviewFrames || 0);
+  await page.waitForTimeout(800);
+  const previewFramesDuringExport = await page.evaluate(() => window.__visiblePreviewFrames || 0);
+  if (previewFramesDuringExport <= previewFramesAtExportStart) {
+    throw new Error("Visible Preview canvas stopped rendering during MP4 creation.");
+  }
   const download = await downloadPromise;
   const target = "/tmp/galaxy-browser-test.mp4";
   await download.saveAs(target);

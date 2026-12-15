@@ -1,0 +1,62 @@
+name: Deploy isolated PR15 GIF preview
+
+on:
+  push:
+    branches:
+      - feature/gif-background-picker
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy-preview:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}pr-15/
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout stable main website
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: site
+
+      - name: Checkout GIF feature branch into isolated folder
+        uses: actions/checkout@v4
+        with:
+          ref: feature/gif-background-picker
+          path: site/pr-15
+
+      - name: Prepare FFmpeg engine assets for both site versions
+        run: |
+          mkdir -p site/assets site/pr-15/assets
+          BASE="https://raw.githubusercontent.com/philipasuncion6-tech/AUTUMN-TREE-LOVE-NOTE-STUDIO/main/assets"
+          curl -fL "$BASE/ffmpeg-core-esm.js" -o site/assets/ffmpeg-core-esm.js
+          curl -fL "$BASE/ffmpeg-core-esm.wasm" -o site/assets/ffmpeg-core-esm.wasm
+          curl -fL "$BASE/814.ffmpeg.js" -o site/assets/814.ffmpeg.js
+          cp site/assets/ffmpeg-core-esm.js site/pr-15/assets/
+          cp site/assets/ffmpeg-core-esm.wasm site/pr-15/assets/
+          cp site/assets/814.ffmpeg.js site/pr-15/assets/
+          test -s site/index.html
+          test -s site/pr-15/index.html
+          test -s site/pr-15/js/galaxy-studio.js
+          test -s site/pr-15/assets/ffmpeg-core-esm.wasm
+          printf '%s\\n' "PR15 GIF preview source: ${{ github.sha }}" > site/pr-15/PREVIEW-BUILD.txt
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload combined site (stable main root plus isolated PR15 preview)
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy isolated preview
+        id: deployment
+        uses: actions/deploy-pages@v4
