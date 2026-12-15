@@ -529,6 +529,8 @@
       const drawHeight = sourceHeight * fitScale;
       c.drawImage(source, (W - drawWidth) / 2, (H - drawHeight) / 2, drawWidth, drawHeight);
     };
+    // Preserve the vivid Galaxy scene as the base layer; the planet GIF sits above it.
+    c.drawImage(background,0,0,W,H);
     if (gifBackgroundReady && gifBackgroundFrameCanvas.width > 0) {
       // The WebCodecs path advances decoded frames independently; keep the planet at a fixed size.
       drawContainedPlanetGif(gifBackgroundFrameCanvas, gifBackgroundFrameCanvas.width, gifBackgroundFrameCanvas.height);
@@ -536,8 +538,6 @@
                gifBackgroundFallbackImage.complete && gifBackgroundFallbackImage.naturalWidth > 0) {
       // Compatibility path uses the same proportional sizing as WebCodecs.
       drawContainedPlanetGif(gifBackgroundFallbackImage, gifBackgroundFallbackImage.naturalWidth, gifBackgroundFallbackImage.naturalHeight);
-    } else {
-      c.drawImage(background,0,0,W,H);
     }
 
     const particleColors=["#ffffff","#c9f4ff","#e8d4ff","#ffe3b4","#9fffea","#ffc0e8","#c4c7ff"];
