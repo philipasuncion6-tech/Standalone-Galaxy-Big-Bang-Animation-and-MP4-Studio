@@ -540,78 +540,39 @@
       drawContainedPlanetGif(gifBackgroundFallbackImage, gifBackgroundFallbackImage.naturalWidth, gifBackgroundFallbackImage.naturalHeight);
     }
 
-    const particleColors=["#ffffff","#c9f4ff","#e8d4ff","#ffe3b4","#9fffea","#ffc0e8","#c4c7ff"];
-    const spiralCount = renderMode === "mobile" ? 250 : 390;
-    for(let i=0;i<spiralCount;i++){
-      const seed=i*127.1, arm=i%3;
-      const t0=.28+random(seed,1)*4.15*Math.PI, phase=random(seed,2)*Math.PI*2;
-      const t=.28+((t0-.28+seconds*(.075+random(seed,3)*.045))%(4.15*Math.PI));
-      const r=Math.min(maxR*.94,7*Math.exp(.30*t))+Math.sin(seconds*.55+phase)*2.4;
-      const angle=t+arm*Math.PI*2/3+Math.sin(seconds*.32+phase)*.035;
-      const x=cx+Math.cos(angle)*r*1.35,y=cy+Math.sin(angle)*r;
-      const shimmer=.28+.58*Math.abs(Math.sin(seconds*(.22+random(seed,4)*.35)+phase));
-      const color=particleColors[i%particleColors.length], radius=.45+random(seed,5)*1.05;
-      c.globalAlpha=shimmer;c.fillStyle=color;c.shadowColor=color;c.shadowBlur=2+radius*2;
-      c.beginPath();c.arc(x,y,radius,0,Math.PI*2);c.fill();
+    // Restrained deep-space detail: fixed star positions and gentle twinkle.
+    // The galaxy itself stays steady; no camera spin, zoom, drifting arms or particle storm.
+    const starCount = renderMode === "mobile" ? 82 : 126;
+    const starColors = ["#ffffff", "#b9dcff", "#d9c8ff", "#ffd9c2", "#9de8ef"];
+    for (let i = 0; i < starCount; i++) {
+      const seed = i * 91.73;
+      const x = random(seed, 2) * W;
+      const y = random(seed, 3) * H;
+      const pulse = 0.5 + 0.5 * Math.sin(seconds * (0.22 + random(seed, 4) * 0.34) + seed);
+      const radius = 0.45 + random(seed, 5) * 0.9;
+      c.globalAlpha = 0.28 + pulse * 0.42;
+      c.fillStyle = starColors[i % starColors.length];
+      c.beginPath();
+      c.arc(x, y, radius, 0, Math.PI * 2);
+      c.fill();
     }
-    c.globalAlpha=1;c.shadowBlur=0;c.restore();
+    c.globalAlpha = 1;
 
-    const starCount = renderMode === "mobile" ? 110 : 170;
-    for(let i=0;i<starCount;i++){
-      const seed=i*91.73;
-      const drift=seconds*(3+random(seed,1)*5);
-      const x=(random(seed,2)*W+Math.sin(seconds*.10+seed)*5+W+drift)%W;
-      const y=(random(seed,3)*H+H+Math.cos(seconds*.08+seed)*4-seconds*(2+random(seed,6)*3))%H;
-      const pulse=Math.pow(Math.max(0,Math.sin(seconds*(.75+random(seed,4)*1.35)+seed)),6);
-      const radius=.9+random(seed,5)*1.45+pulse*.9;
-      const color=["#ffffff","#4f9dff","#ff62b7","#ffd447","#8eeaff","#8fbdff","#d9e7ff","#f4a6ff"][i%8];
-      c.globalAlpha=.42+pulse*.58;c.fillStyle=color;c.shadowColor=color;c.shadowBlur=2+pulse*6;
-      if(i%5===0||i%5===3){
-        const metal=c.createRadialGradient(x-radius*.25,y-radius*.3,.1,x,y,radius*1.15);
-        metal.addColorStop(0,"#fff");metal.addColorStop(.28,color);metal.addColorStop(1,"rgba(12,20,48,.18)");
-        c.fillStyle=metal;c.beginPath();c.arc(x,y,radius*.72,0,Math.PI*2);c.fill();
-      }else{
-        c.save();c.translate(x,y);c.rotate(Math.PI/4);
-        c.fillRect(-radius*.42,-radius*.42,radius*.84,radius*.84);c.restore();
-      }
-      if(pulse>.58){
-        c.globalAlpha=pulse*.92;c.lineWidth=.85;c.strokeStyle=color;c.beginPath();
-        c.moveTo(x-3-pulse*3,y);c.lineTo(x+3+pulse*3,y);
-        c.moveTo(x,y-3-pulse*3);c.lineTo(x,y+3+pulse*3);c.stroke();
-      }
+    // A few faint foreground stars add depth without crossing the galaxy like comets.
+    const accentCount = renderMode === "mobile" ? 8 : 13;
+    for (let i = 0; i < accentCount; i++) {
+      const seed = i * 47.19 + 13;
+      const x = random(seed, 1) * W;
+      const y = random(seed, 2) * H;
+      const pulse = Math.pow(Math.max(0, Math.sin(seconds * 0.32 + seed)), 5);
+      const radius = 0.8 + random(seed, 3) * 0.65;
+      c.globalAlpha = 0.3 + pulse * 0.45;
+      c.fillStyle = i % 3 === 0 ? "#ffe5bf" : "#cdeaff";
+      c.beginPath();
+      c.arc(x, y, radius, 0, Math.PI * 2);
+      c.fill();
     }
-    c.globalAlpha=1;c.shadowBlur=0;
-
-    const streakCount = renderMode === "mobile" ? 20 : 34;
-    for(let i=0;i<streakCount;i++){
-      const seed=i*33.7;
-      let x=(random(seed,1)*W+seconds*(random(seed,2)*24-12)+W)%W;
-      let y=(random(seed,3)*H+seconds*(34+random(seed,4)*84))%(H+60)-30;
-      const tail=10+random(seed,5)*28, hue=[190,215,270,315,45][i%5];
-      const color="hsla("+hue+",100%,82%,.92)";
-      const trail=c.createLinearGradient(x,y-tail,x,y);
-      trail.addColorStop(0,"hsla("+hue+",100%,75%,0)");trail.addColorStop(1,color);
-      c.strokeStyle=trail;c.lineWidth=.7+random(seed,6)*.9;c.shadowColor=color;c.shadowBlur=5;
-      c.beginPath();c.moveTo(x-5,y-tail);c.lineTo(x,y);c.stroke();
-      c.fillStyle="#fff";c.beginPath();c.arc(x,y,1.1,0,Math.PI*2);c.fill();
-    }
-    c.shadowBlur=0;
-
-    const cometCount = renderMode === "mobile" ? 5 : 8;
-    for(let i=0;i<cometCount;i++){
-      const speed=7+i*1.65,span=W+H*.35;
-      const x=((seconds*speed+i*span*.29)%span)-H*.18;
-      const y=H*(.10+i*.105)+Math.sin(seconds*.045+i*2)*H*.10,tail=34+i*5;
-      const gradient=c.createLinearGradient(x-tail,y-tail*.28,x,y);
-      gradient.addColorStop(0,"rgba(140,210,255,0)");
-      gradient.addColorStop(.65,["rgba(190,145,255,.20)","rgba(105,235,255,.22)","rgba(255,155,210,.20)","rgba(255,215,145,.20)"][i%4]);
-      gradient.addColorStop(1,"rgba(255,255,255,.95)");
-      c.strokeStyle=gradient;c.lineWidth=i<4?2.2:1.45;c.beginPath();
-      c.moveTo(x-tail,y-tail*.28);c.lineTo(x,y);c.stroke();
-      c.fillStyle="#fff";c.shadowColor=["#c9a7ff","#8beaff","#ffb7e4","#ffe0a6"][i%4];c.shadowBlur=8;
-      c.beginPath();c.arc(x,y,1.5,0,Math.PI*2);c.fill();c.shadowBlur=0;
-    }
-
+    c.globalAlpha = 1;
     c.textAlign="center";c.shadowColor="#080817";c.shadowBlur=14;
     c.fillStyle="#e5ddff";c.font="bold 27px Georgia";
     c.fillText("GALAXY BIG BANG",270,53);
