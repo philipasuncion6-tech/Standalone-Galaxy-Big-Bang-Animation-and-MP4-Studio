@@ -919,12 +919,18 @@
         await ensureGraffitiFont();
         if (document.fonts) await document.fonts.ready;
       }
+      // Paint a real first frame before opening the capture track. Some
+      // Chromium builds do not emit a frame when captureStream(0) is created
+      // against a still-blank offscreen canvas.
+      drawGalaxy(rctx,0,recipient,caption,message,selectedFontStyle,selectedFontAnimation,selectedCaptionColor,mobile?"mobile":"full",0,exportLyricsColor,exportLyricsAnimation,audioFrequencyData,exportLyrics,exportLyricState);
       stream=render.captureStream(0);
       videoTrack=stream.getVideoTracks()[0];
       if (!videoTrack || typeof videoTrack.requestFrame !== "function") {
         if (stream) stream.getTracks().forEach(track=>track.stop());
         stream=render.captureStream(30);
         videoTrack=stream.getVideoTracks()[0];
+      } else {
+        videoTrack.requestFrame();
       }
       if (hasAudio) {
         ensureAudioGraph();
@@ -957,7 +963,13 @@
           if(videoTrack&&typeof videoTrack.requestFrame==="function")videoTrack.requestFrame();
           progressBar.style.width=Math.min(65,Math.round(elapsed/exportDurationMs*6500)/100)+"%";
           if(elapsed<exportDurationMs&&recorder.state==="recording")requestAnimationFrame(frame);
-          else if(recorder.state==="recording"){if(hasAudio)audioElement.pause();recorder.stop();resolve();}
+          else if(recorder.state==="recording"){
+            if(hasAudio)audioElement.pause();
+            // Flush the final encoded media segment before stopping.
+            if(typeof recorder.requestData==="function")recorder.requestData();
+            recorder.stop();
+            resolve();
+          }
         }
         requestAnimationFrame(frame);
       });
