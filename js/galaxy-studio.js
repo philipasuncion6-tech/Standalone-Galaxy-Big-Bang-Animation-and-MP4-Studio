@@ -36,6 +36,9 @@
   const gifBackgroundFrameCanvas = document.createElement("canvas");
   gifBackgroundFrameCanvas.id = "gifBackgroundFrameCanvas";
   const gifBackgroundFrameContext = gifBackgroundFrameCanvas.getContext("2d");
+  gifBackgroundFrameCanvas.hidden = true;
+  gifBackgroundFrameCanvas.setAttribute("aria-hidden", "true");
+  document.body.appendChild(gifBackgroundFrameCanvas);
   let gifBackgroundDecoder = null;
   let gifBackgroundFallbackImage = null;
   let gifBackgroundFrameTimer = null;
