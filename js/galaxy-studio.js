@@ -354,7 +354,7 @@
     return value - Math.floor(value);
   }
 
-  function paintBackground(target) {
+  function paintBackground(target, includeSpiral = true) {
     const bg = target;
     const cx = W * 0.5, cy = H * 0.47, radius = Math.min(W, H) * 0.49;
     const base = bg.createRadialGradient(cx, cy, 2, cx, cy, radius * 2.15);
@@ -386,6 +386,7 @@
       bg.fillRect(0, 0, W, H);
     }
 
+    if (includeSpiral) {
     // Two logarithmic spiral arms with a natural outward fade.
     // Broad, overlapping color clouds taper gradually; no hard tube-like core.
     const armColors = [
@@ -451,6 +452,7 @@
       bg.beginPath();
       bg.arc(x, y, size, 0, Math.PI * 2);
       bg.fill();
+    }
     }
     bg.globalAlpha = 1;
 
@@ -550,7 +552,7 @@
 
   const backgroundBase = document.createElement("canvas");
   backgroundBase.width = W; backgroundBase.height = H;
-  paintBackground(backgroundBase.getContext("2d"));
+  paintBackground(backgroundBase.getContext("2d"), false);
 
   // Each song receives its own cached, animated-ready Galaxy identity.
   // All three retain the same natural spiral foundation; the color clouds,
