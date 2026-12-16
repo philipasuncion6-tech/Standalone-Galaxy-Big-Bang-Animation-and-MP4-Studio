@@ -46,6 +46,13 @@ try {
   if (galaxyMotion.changed < 180 || galaxyMotion.totalDelta < 12000) {
     throw new Error("Galaxy spiral animation is too static: " + JSON.stringify(galaxyMotion));
   }
+  const galaxyTheme = page.locator("#galaxyTheme");
+  if (await galaxyTheme.count() !== 1) throw new Error("Galaxy Theme selector is missing.");
+  for (const theme of ["ilocano", "japanese", "tagalog"]) {
+    await galaxyTheme.selectOption(theme);
+    if (await galaxyTheme.inputValue() !== theme) throw new Error("Galaxy Theme selector failed: " + theme);
+  }
+  await galaxyTheme.selectOption("ilocano");
   const font = page.locator("#fontStyle");
   const animation = page.locator("#fontAnimation");
   if (!(await animation.isDisabled())) throw new Error("Animation selector should be disabled for Normal Font.");
@@ -57,7 +64,7 @@ try {
   await page.locator("#captionColor").dispatchEvent("input");
   if ((await page.locator("#captionColorValue").innerText()).toUpperCase() !== "#00FFCC") throw new Error("Caption color UI did not update.");
 
-  await page.locator("#audioFile").setInputFiles({ name: "galaxy-test.wav", mimeType: "audio/wav", buffer: makeWav(3) });
+  await page.locator("#audioFile").setInputFiles({ name: "galaxy-test.wav", mimeType: "audio/wav", buffer: makeWav(12) });
   await page.waitForFunction(() => {
     const audio = document.querySelector("#karaokeAudio");
     return audio && audio.readyState >= 1 && Number.isFinite(audio.duration) && audio.duration > 2;
