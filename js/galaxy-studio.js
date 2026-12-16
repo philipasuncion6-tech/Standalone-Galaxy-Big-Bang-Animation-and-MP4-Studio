@@ -16,6 +16,8 @@
   const captionColorInput = document.getElementById("captionColor");
   const captionColorValue = document.getElementById("captionColorValue");
   const audioFileInput = document.getElementById("audioFile");
+  const builtInSongSelect = document.getElementById("builtInSong");
+  const builtInSongMeta = document.getElementById("builtInSongMeta");
   const lrcFileInput = document.getElementById("lrcFile");
   const audioElement = document.getElementById("karaokeAudio");
   const audioPlayBtn = document.getElementById("audioPlayBtn");
@@ -202,9 +204,61 @@
     audioPauseBtn.disabled = !playing;
     audioStopBtn.disabled = !audioElement.src;
   }
+  const builtInSongs = {
+    ilocano: { name: "TOYANG · Ilocano Version", audio: "songs/Ilocano/song.mp3", lyrics: "songs/Ilocano/lyrics.lrc", design: "ilocano" },
+    japanese: { name: "TOYANG · Japanese Version", audio: "songs/Japanese/song.mp3", lyrics: "songs/Japanese/lyrics.lrc", design: "japanese" },
+    tagalog: { name: "TOYANG · Tagalog Version", audio: "songs/Tagalog/song.mp3", lyrics: "songs/Tagalog/lyrics.lrc", design: "tagalog" }
+  };
+  let builtInLoadToken = 0;
+  builtInSongSelect.addEventListener("change", async () => {
+    const song = builtInSongs[builtInSongSelect.value];
+    if (!song) return;
+    const token = ++builtInLoadToken;
+    selectedGalaxyDesign = song.design;
+    audioElement.pause();
+    audioElement.currentTime = 0;
+    if (audioObjectUrl) { URL.revokeObjectURL(audioObjectUrl); audioObjectUrl = null; }
+    lyricEntries = [];
+    previewLyricState.lastIndex = -1;
+    previewLyricState.lastAudioTime = -1;
+    audioFileInput.value = "";
+    lrcFileInput.value = "";
+    audioElement.src = song.audio;
+    audioElement.load();
+    audioFileName.textContent = song.name;
+    lrcFileName.textContent = "Loading synchronized lyrics…";
+    builtInSongMeta.textContent = song.name + " · " + song.design.toUpperCase() + " Galaxy selected.";
+    karaokeStatus.textContent = "Loading built-in MP3 and matching LRC…";
+    updateAudioButtons(false);
+    try {
+      const response = await fetch(song.lyrics);
+      if (!response.ok) throw new Error("Could not load LRC (" + response.status + ").");
+      const parsed = parseLrc(await response.text());
+      if (token !== builtInLoadToken) return;
+      if (!parsed.length) throw new Error("No valid timed lyrics found.");
+      lyricEntries = parsed;
+      previewLyricState.lastIndex = -1;
+      previewLyricState.lastAudioTime = -1;
+      lrcFileName.textContent = song.name + " · " + parsed.length + " timed lines";
+      builtInSongMeta.textContent = song.name + " · " + parsed.length + " lyrics ready · " + song.design.toUpperCase() + " Galaxy.";
+      karaokeStatus.textContent = song.name + " loaded. Press Play when ready.";
+      updateAudioButtons(false);
+    } catch (error) {
+      if (token !== builtInLoadToken) return;
+      lyricEntries = [];
+      lrcFileName.textContent = "Built-in LRC failed to load";
+      builtInSongMeta.textContent = "Song loading error.";
+      karaokeStatus.textContent = "BUILT-IN SONG ERROR: " + error.message;
+      updateAudioButtons(false);
+    }
+  });
+
   audioFileInput.addEventListener("change", () => {
     const file = audioFileInput.files && audioFileInput.files[0];
     if (!file) return;
+    builtInLoadToken++;
+    builtInSongSelect.value = "";
+    builtInSongMeta.textContent = "Custom song selected · current Galaxy design retained."; 
     if (audioObjectUrl) URL.revokeObjectURL(audioObjectUrl);
     audioObjectUrl = URL.createObjectURL(file);
     audioElement.src = audioObjectUrl;
@@ -288,6 +342,12 @@
   syncFontAnimationControl();
   const W = 540, H = 960;
   let paused = false, animationFrame = 0, previewStart = performance.now();
+  let selectedGalaxyDesign = "ilocano";
+  const galaxyDesignMotion = {
+    ilocano: { speed: .030, pulse: .34, colors: ["#9be8ff", "#d9c7ff", "#ffe2a8"] },
+    japanese: { speed: .022, pulse: .27, colors: ["#ff9ed8", "#a9f5ff", "#d8b8ff"] },
+    tagalog: { speed: .041, pulse: .39, colors: ["#ffd16f", "#ff8fc5", "#83caff"] }
+  };
 
   function random(seed, n) {
     const value = Math.sin(seed * 127.1 + n * 78.233) * 43758.5453;
@@ -488,9 +548,97 @@
     c.restore();
   }
 
-  const background = document.createElement("canvas");
-  background.width=W; background.height=H;
-  paintBackground(background.getContext("2d"));
+  const backgroundBase = document.createElement("canvas");
+  backgroundBase.width = W; backgroundBase.height = H;
+  paintBackground(backgroundBase.getContext("2d"));
+
+  // Each song receives its own cached, animated-ready Galaxy identity.
+  // All three retain the same natural spiral foundation; the color clouds,
+  // luminous ribbons and sparkle field are independently composed per design.
+  function createDesignBackground(key, palette) {
+    const layer = document.createElement("canvas");
+    layer.width = W; layer.height = H;
+    const g = layer.getContext("2d");
+    g.drawImage(backgroundBase, 0, 0);
+    g.save();
+    g.globalCompositeOperation = "screen";
+    palette.clouds.forEach(cloud => {
+      const haze = g.createRadialGradient(cloud.x, cloud.y, 1, cloud.x, cloud.y, cloud.r);
+      haze.addColorStop(0, cloud.color);
+      haze.addColorStop(.42, cloud.mid);
+      haze.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = haze;
+      g.fillRect(0, 0, W, H);
+    });
+    // Soft, broken spiral ribbons bloom outward; no hard neon tubes.
+    for (let arm = 0; arm < 2; arm++) {
+      const points = [];
+      for (let n = 0; n <= 180; n++) {
+        const t = .2 + n / 180 * Math.PI * 3.05;
+        const r = Math.min(W, H) * .49 * .105 * Math.exp(.205 * t);
+        const a = t + arm * Math.PI + .22;
+        points.push([W * .5 + Math.cos(a) * r * 1.16, H * .47 + Math.sin(a) * r * .88]);
+      }
+      for (let chunk = 0; chunk < 18; chunk++) {
+        const from = Math.floor(chunk / 18 * 180);
+        const to = Math.min(180, Math.ceil((chunk + 1) / 18 * 180));
+        const fade = Math.pow(1 - (chunk + .5) / 18, 1.15);
+        g.save();
+        g.globalAlpha = .055 + .13 * fade;
+        g.strokeStyle = palette.ribbons[(chunk + arm) % palette.ribbons.length];
+        g.lineWidth = 2 + 18 * fade;
+        g.lineCap = "round";
+        g.shadowColor = palette.ribbons[(chunk + arm) % palette.ribbons.length];
+        g.shadowBlur = 8 + 15 * fade;
+        g.beginPath();
+        g.moveTo(points[from][0], points[from][1]);
+        for (let p = from + 1; p <= to; p++) g.lineTo(points[p][0], points[p][1]);
+        g.stroke();
+        g.restore();
+      }
+    }
+    // A small number of jewel-like fixed diamond stars are baked into the cache.
+    for (let i = 0; i < 34; i++) {
+      const x = random(i + (key === "japanese" ? 900 : key === "tagalog" ? 1800 : 300), 1) * W;
+      const y = random(i + 700, 2) * H;
+      const radius = 1 + random(i + 700, 3) * 1.4;
+      g.globalAlpha = .16 + random(i + 700, 4) * .25;
+      g.fillStyle = palette.ribbons[i % palette.ribbons.length];
+      g.beginPath();
+      g.moveTo(x, y - radius * 2.4); g.lineTo(x + radius * .55, y);
+      g.lineTo(x, y + radius * 2.4); g.lineTo(x - radius * .55, y); g.closePath();
+      g.fill();
+    }
+    g.restore();
+    return layer;
+  }
+
+  const galaxyBackgrounds = {
+    ilocano: createDesignBackground("ilocano", {
+      clouds: [
+        {x:110,y:260,r:260,color:"rgba(65,150,255,.36)",mid:"rgba(55,135,245,.09)"},
+        {x:390,y:430,r:290,color:"rgba(40,220,210,.27)",mid:"rgba(35,180,205,.07)"},
+        {x:280,y:690,r:250,color:"rgba(255,190,105,.23)",mid:"rgba(240,160,90,.06)"}
+      ],
+      ribbons:["#79c9ff","#b9a9ff","#f6d49c"]
+    }),
+    japanese: createDesignBackground("japanese", {
+      clouds: [
+        {x:130,y:330,r:270,color:"rgba(255,85,180,.34)",mid:"rgba(235,90,190,.09)"},
+        {x:405,y:370,r:270,color:"rgba(65,220,255,.32)",mid:"rgba(65,190,245,.08)"},
+        {x:270,y:710,r:280,color:"rgba(170,100,255,.29)",mid:"rgba(145,85,235,.07)"}
+      ],
+      ribbons:["#ff9bd8","#8feaff","#c8a9ff"]
+    }),
+    tagalog: createDesignBackground("tagalog", {
+      clouds: [
+        {x:100,y:380,r:280,color:"rgba(255,175,65,.31)",mid:"rgba(245,140,65,.08)"},
+        {x:410,y:300,r:260,color:"rgba(255,80,165,.31)",mid:"rgba(225,70,155,.08)"},
+        {x:275,y:720,r:290,color:"rgba(60,145,255,.32)",mid:"rgba(55,125,235,.08)"}
+      ],
+      ribbons:["#ffd16f","#ff8fc5","#83caff"]
+    })
+  };
 
   // Cache text layout per LRC array and active line. Text wrapping and
   // measurement happen only when the active lyric changes, not on every frame.
@@ -666,7 +814,7 @@
       c.drawImage(source, (W - drawWidth) / 2, (H - drawHeight) / 2, drawWidth, drawHeight);
     };
     // Preserve the vivid Galaxy scene as the base layer; the planet GIF sits above it.
-    c.drawImage(background,0,0,W,H);
+    c.drawImage(galaxyBackgrounds[selectedGalaxyDesign] || galaxyBackgrounds.ilocano, 0, 0, W, H);
     // Slowly shifting nebula veils make the entire surrounding cloud field move;
     // the galaxy remains anchored with no camera rotation or zoom.
     drawNebulaFlow(c, seconds, renderMode);
@@ -675,13 +823,14 @@
     // travelling along the arms. The galaxy never spins or zooms.
     {
       const gx = W * 0.5, gy = H * 0.47, gr = Math.min(W,H) * 0.49;
-      const pulse = 0.86 + 0.14 * Math.sin(seconds * 0.34);
+      const motion = galaxyDesignMotion[selectedGalaxyDesign] || galaxyDesignMotion.ilocano;
+      const pulse = 0.84 + 0.16 * Math.sin(seconds * motion.pulse);
       c.save();
       c.globalCompositeOperation = "screen";
       for (let arm = 0; arm < 2; arm++) {
         // Slow outward flow along each fixed spiral arm: visible movement,
         // without rotating the galaxy or moving the camera.
-        const phase = (seconds * 0.038 + arm * 0.5) % 1;
+        const phase = (seconds * motion.speed + arm * 0.5) % 1;
         // The full spiral arms are already baked into the cached background.
         // Redraw only the moving filaments below; this avoids rebuilding two
         // 260-point glowing paths on every preview/export frame.
@@ -700,7 +849,7 @@
           const [x, y] = pointOnArm(t);
           const [tailX, tailY] = pointOnArm(Math.max(.20, t - .13));
           const glow = .68 + .32 * Math.sin(seconds * .72 + k * .61 + arm);
-          const hue = arm ? "#ff9bd8" : "#91d8ff";
+          const hue = motion.colors[arm % motion.colors.length];
 
           c.globalAlpha = .24 + glow * .24;
           c.strokeStyle = hue;
@@ -714,7 +863,7 @@
           c.stroke();
 
           c.globalAlpha = .48 + glow * .38;
-          c.fillStyle = arm ? "#ffd0ed" : "#d1f0ff";
+          c.fillStyle = motion.colors[(arm + 1) % motion.colors.length];
           c.shadowBlur = 14 + glow * 12;
           c.beginPath();
           c.arc(x, y, 2.0 + glow * 1.7, 0, Math.PI * 2);
@@ -744,8 +893,8 @@
 
     // Restrained deep-space detail: fixed star positions and gentle twinkle.
     // The galaxy itself stays steady; no camera spin, zoom, drifting arms or particle storm.
-    const starCount = renderMode === "mobile" ? 34 : 48;
-    const starColors = ["#ffffff", "#b9dcff", "#d9c8ff", "#ffd9c2", "#9de8ef"];
+    const starCount = renderMode === "mobile" ? 42 : 58;
+    const starColors = galaxyDesignMotion[selectedGalaxyDesign].colors.concat(["#ffffff", "#d9e8ff"]);
     for (let i = 0; i < starCount; i++) {
       const seed = i * 91.73;
       const x = random(seed, 2) * W;
@@ -757,6 +906,29 @@
       c.beginPath();
       c.arc(x, y, radius, 0, Math.PI * 2);
       c.fill();
+    }
+    c.globalAlpha = 1;
+
+    // Individually pulsing diamond sparkles: crisp jewel flashes, not a particle storm.
+    const sparkleCount = renderMode === "mobile" ? 13 : 20;
+    const sparklePalette = galaxyDesignMotion[selectedGalaxyDesign].colors;
+    for (let i = 0; i < sparkleCount; i++) {
+      const seed = i * 137.31 + 41;
+      const x = random(seed, 1) * W;
+      const y = random(seed, 2) * H;
+      const pulse = Math.pow(Math.max(0, Math.sin(seconds * (.65 + random(seed, 3) * .65) + seed)), 7);
+      const size = 1.1 + random(seed, 4) * 1.5 + pulse * 2.1;
+      const color = sparklePalette[i % sparklePalette.length];
+      c.save();
+      c.translate(x, y);
+      c.rotate(Math.PI / 4);
+      c.globalAlpha = .16 + pulse * .82;
+      c.fillStyle = color;
+      c.shadowColor = color;
+      c.shadowBlur = 5 + pulse * 17;
+      c.fillRect(-size * .34, -size * 2.3, size * .68, size * 4.6);
+      c.fillRect(-size * 2.3, -size * .34, size * 4.6, size * .68);
+      c.restore();
     }
     c.globalAlpha = 1;
 
