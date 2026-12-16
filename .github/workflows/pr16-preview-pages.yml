@@ -36,6 +36,11 @@ jobs:
           ref: feature/three-galaxy-song-designs
           path: site/pr-17
 
+      - name: Validate Galaxy JavaScript sources
+        run: |
+          node --check site/pr-16/js/galaxy-studio.js
+          node --check site/pr-17/js/galaxy-studio.js
+
       - name: Prepare FFmpeg engine assets
         run: |
           mkdir -p site/assets site/pr-16/assets site/pr-17/assets
