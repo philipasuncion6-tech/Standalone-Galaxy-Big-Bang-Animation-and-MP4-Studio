@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [feature/graffiti-font-animation, feature/videoke-audio-lrc, feature/gif-background-picker, feature/realistic-galaxy-foundation]
+    branches: [feature/graffiti-font-animation, feature/videoke-audio-lrc, feature/gif-background-picker, feature/realistic-galaxy-foundation, feature/three-galaxy-song-designs]
   workflow_dispatch:
 
 permissions:
