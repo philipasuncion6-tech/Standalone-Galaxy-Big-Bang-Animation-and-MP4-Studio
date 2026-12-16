@@ -344,9 +344,9 @@
   let paused = false, animationFrame = 0, previewStart = performance.now();
   let selectedGalaxyDesign = "ilocano";
   const galaxyDesignMotion = {
-    ilocano: { speed: .030, pulse: .34, colors: ["#9be8ff", "#d9c7ff", "#ffe2a8"] },
-    japanese: { speed: .022, pulse: .27, colors: ["#ff9ed8", "#a9f5ff", "#d8b8ff"] },
-    tagalog: { speed: .041, pulse: .39, colors: ["#ffd16f", "#ff8fc5", "#83caff"] }
+    ilocano: { speed: .030, pulse: .34, arms: 2, pitch: .205, ellipse: .88, twist: .22, colors: ["#9be8ff", "#d9c7ff", "#ffe2a8"] },
+    japanese: { speed: .022, pulse: .27, arms: 3, pitch: .255, ellipse: .72, twist: -.38, colors: ["#ff9ed8", "#a9f5ff", "#d8b8ff"] },
+    tagalog: { speed: .026, pulse: .39, arms: 2, pitch: .155, ellipse: 1.02, twist: .62, colors: ["#ffd16f", "#ff8fc5", "#83caff"] }
   };
 
   function random(seed, n) {
@@ -570,26 +570,32 @@
       g.fillStyle = haze;
       g.fillRect(0, 0, W, H);
     });
-    // Soft, broken spiral ribbons bloom outward; no hard neon tubes.
-    for (let arm = 0; arm < 2; arm++) {
+    // Each design has a genuinely different spiral geometry, not merely a palette swap.
+    const shape = galaxyDesignMotion[key];
+    for (let arm = 0; arm < shape.arms; arm++) {
       const points = [];
-      for (let n = 0; n <= 180; n++) {
-        const t = .2 + n / 180 * Math.PI * 3.05;
-        const r = Math.min(W, H) * .49 * .105 * Math.exp(.205 * t);
-        const a = t + arm * Math.PI + .22;
-        points.push([W * .5 + Math.cos(a) * r * 1.16, H * .47 + Math.sin(a) * r * .88]);
+      for (let n = 0; n <= 220; n++) {
+        const t = .18 + n / 220 * Math.PI * 3.15;
+        const r = Math.min(W, H) * .49 * .105 * Math.exp(shape.pitch * t);
+        const a = t + arm * Math.PI * 2 / shape.arms + shape.twist;
+        const asymmetry = key === "tagalog" ? 1 + .10 * Math.sin(t * 1.35 + arm) : 1;
+        points.push([
+          W * .5 + Math.cos(a) * r * 1.16 * asymmetry,
+          H * .47 + Math.sin(a) * r * shape.ellipse
+        ]);
       }
-      for (let chunk = 0; chunk < 18; chunk++) {
-        const from = Math.floor(chunk / 18 * 180);
-        const to = Math.min(180, Math.ceil((chunk + 1) / 18 * 180));
-        const fade = Math.pow(1 - (chunk + .5) / 18, 1.15);
+      for (let chunk = 0; chunk < 22; chunk++) {
+        const from = Math.floor(chunk / 22 * 220);
+        const to = Math.min(220, Math.ceil((chunk + 1) / 22 * 220));
+        const fade = Math.pow(1 - (chunk + .5) / 22, 1.12);
         g.save();
-        g.globalAlpha = .055 + .13 * fade;
+        g.globalAlpha = .075 + .17 * fade;
         g.strokeStyle = palette.ribbons[(chunk + arm) % palette.ribbons.length];
-        g.lineWidth = 2 + 18 * fade;
+        g.lineWidth = 2.5 + 20 * fade;
         g.lineCap = "round";
+        g.lineJoin = "round";
         g.shadowColor = palette.ribbons[(chunk + arm) % palette.ribbons.length];
-        g.shadowBlur = 8 + 15 * fade;
+        g.shadowBlur = 9 + 17 * fade;
         g.beginPath();
         g.moveTo(points[from][0], points[from][1]);
         for (let p = from + 1; p <= to; p++) g.lineTo(points[p][0], points[p][1]);
@@ -827,10 +833,9 @@
       const pulse = 0.84 + 0.16 * Math.sin(seconds * motion.pulse);
       c.save();
       c.globalCompositeOperation = "screen";
-      for (let arm = 0; arm < 2; arm++) {
-        // Slow outward flow along each fixed spiral arm: visible movement,
-        // without rotating the galaxy or moving the camera.
-        const phase = (seconds * motion.speed + arm * 0.5) % 1;
+      for (let arm = 0; arm < motion.arms; arm++) {
+        // Follow the selected design's own arm count, pitch and shape.
+        const phase = (seconds * motion.speed + arm / motion.arms) % 1;
         // The full spiral arms are already baked into the cached background.
         // Redraw only the moving filaments below; this avoids rebuilding two
         // 260-point glowing paths on every preview/export frame.
@@ -842,9 +847,10 @@
           const travel = (phase + k / 10) % 1;
           const t = .35 + travel * Math.PI * 2.85;
           const pointOnArm = (angle) => {
-            const rr = gr * .105 * Math.exp(.205 * angle);
-            const aa = angle + arm * Math.PI + .22;
-            return [gx + Math.cos(aa) * rr * 1.16, gy + Math.sin(aa) * rr * .88];
+            const rr = gr * .105 * Math.exp(motion.pitch * angle);
+            const aa = angle + arm * Math.PI * 2 / motion.arms + motion.twist;
+            const asymmetry = selectedGalaxyDesign === "tagalog" ? 1 + .10 * Math.sin(angle * 1.35 + arm) : 1;
+            return [gx + Math.cos(aa) * rr * 1.16 * asymmetry, gy + Math.sin(aa) * rr * motion.ellipse];
           };
           const [x, y] = pointOnArm(t);
           const [tailX, tailY] = pointOnArm(Math.max(.20, t - .13));
