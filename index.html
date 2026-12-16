@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#070817">
   <meta name="description" content="Create a living galaxy animation and export a personal cosmic memory as MP4.">
   <title>Galaxy Big Bang Animation & MP4 Studio</title>
-  <link rel="stylesheet" href="css/style.css?v=8">
+  <link rel="stylesheet" href="css/style.css?v=9">
   <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/umd/index.js"></script>
 </head>
@@ -41,6 +41,13 @@
         <button class="secondary-button" id="clearGifBackgroundBtn" type="button" disabled>Remove GIF</button>
         <div class="audio-file-meta" id="gifBackgroundName">Original Galaxy background active</div>
         <p class="helper">Animated GIF runs independently behind the Galaxy effects and is included in MP4 export.</p>
+      </div>
+      <div class="gif-background-controls">
+        <label class="secondary-button gif-picker-button" for="photoBackgroundFile">✦ Use Static Galaxy Photo</label>
+        <input id="photoBackgroundFile" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png">
+        <button class="secondary-button" id="clearPhotoBackgroundBtn" type="button" disabled>Remove Photo</button>
+        <div class="audio-file-meta" id="photoBackgroundName">Animated Galaxy artwork active</div>
+        <p class="helper">A still Galaxy photo becomes the background; live particles, lyrics and messages continue moving over it in Preview and MP4.</p>
       </div>
     </section>
 
@@ -138,6 +145,6 @@
 
     <footer>Created with imagination by <strong>Asuncion</strong></footer>
   </main>
-  <script src="js/galaxy-studio.js?v=8"></script>
+  <script src="js/galaxy-studio.js?v=9"></script>
 </body>
 </html>
