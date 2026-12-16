@@ -15,10 +15,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build-and-deploy-preview:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}pr-16/
+  build-preview:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout stable main website
@@ -48,7 +45,7 @@ jobs:
           test -s site/pr-16/js/galaxy-studio.js
           test -s site/assets/ffmpeg-core-esm.wasm
           test -s site/pr-16/assets/ffmpeg-core-esm.wasm
-          printf '%s\n' "PR16 realistic Galaxy preview source: ${{ github.sha }}" > site/pr-16/PREVIEW-BUILD.txt
+          printf '%s\\n' "PR16 realistic Galaxy preview source: ${{ github.sha }}" > site/pr-16/PREVIEW-BUILD.txt
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
@@ -58,6 +55,13 @@ jobs:
         with:
           path: site
 
+  deploy-preview:
+    needs: build-preview
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}pr-16/
+    steps:
       - name: Deploy isolated PR16 preview
         id: deployment
         uses: actions/deploy-pages@v4
