@@ -69,3 +69,11 @@ select:disabled{opacity:.48;cursor:not-allowed}
 #lyricsAnimation{margin-bottom:4px}
 #karaokeStatus{min-height:18px;margin-bottom:0}
 @media(min-width:650px){.karaoke-panel{padding:26px}}
+
+/* Animated GIF background picker */
+.gif-background-controls{width:min(100%,390px);margin:14px auto 0;text-align:center;padding:12px;border:1px solid #8171c966;border-radius:14px;background:#11132a88}
+.gif-background-controls label{display:inline-flex;align-items:center;justify-content:center;margin:0 6px 8px 0;cursor:pointer}
+.gif-background-controls input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.gif-background-controls button{margin:0 0 8px 6px}
+.gif-background-controls button:disabled{opacity:.42;cursor:not-allowed}
+.gif-background-controls .helper{margin:6px 0 0}

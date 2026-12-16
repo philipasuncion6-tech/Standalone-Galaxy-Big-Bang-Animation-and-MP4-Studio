@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [feature/graffiti-font-animation, feature/videoke-audio-lrc]
+    branches: [feature/graffiti-font-animation, feature/videoke-audio-lrc, feature/gif-background-picker, feature/realistic-galaxy-foundation]
   workflow_dispatch:
 
 permissions:
@@ -24,7 +24,18 @@ jobs:
       - name: Install Playwright
         run: |
           npm install --no-save playwright
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
+      - name: Generate animated GIF test fixture
+        run: |
+          python3 -m venv /tmp/gifenv
+          /tmp/gifenv/bin/pip install pillow
+          /tmp/gifenv/bin/python - <<'PY'
+          from PIL import Image
+          red = Image.new("RGB", (320, 240), (255, 20, 20))
+          blue = Image.new("RGB", (320, 240), (20, 40, 255))
+          red.save("/tmp/animated-background.gif", save_all=True, append_images=[blue], duration=[180, 180], loop=0, optimize=False)
+          PY
+          test -s /tmp/animated-background.gif
       - name: Prepare FFmpeg WebAssembly assets
         run: |
           mkdir -p assets
