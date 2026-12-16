@@ -17,6 +17,7 @@
   const captionColorValue = document.getElementById("captionColorValue");
   const audioFileInput = document.getElementById("audioFile");
   const builtInSongSelect = document.getElementById("builtInSong");
+  const galaxyThemeSelect = document.getElementById("galaxyTheme");
   const builtInSongMeta = document.getElementById("builtInSongMeta");
   const lrcFileInput = document.getElementById("lrcFile");
   const audioElement = document.getElementById("karaokeAudio");
@@ -215,6 +216,7 @@
     if (!song) return;
     const token = ++builtInLoadToken;
     selectedGalaxyDesign = song.design;
+    if (galaxyThemeSelect) galaxyThemeSelect.value = song.design;
     audioElement.pause();
     audioElement.currentTime = 0;
     if (audioObjectUrl) { URL.revokeObjectURL(audioObjectUrl); audioObjectUrl = null; }
@@ -344,10 +346,20 @@
   let paused = false, animationFrame = 0, previewStart = performance.now();
   let selectedGalaxyDesign = "ilocano";
   const galaxyDesignMotion = {
-    ilocano: { speed: .030, pulse: .34, arms: 2, pitch: .205, ellipse: .88, twist: .22, colors: ["#9be8ff", "#d9c7ff", "#ffe2a8"] },
+    ilocano: { speed: .030, pulse: .34, arms: 2, pitch: .205, ellipse: .88, twist: .22, colors: ["#fff0c8", "#ffb66f", "#ff6f55", "#63dfff", "#a98cff"] },
     japanese: { speed: .022, pulse: .27, arms: 3, pitch: .255, ellipse: .72, twist: -.38, colors: ["#ff9ed8", "#a9f5ff", "#d8b8ff"] },
     tagalog: { speed: .026, pulse: .39, arms: 2, pitch: .155, ellipse: 1.02, twist: .62, colors: ["#ffd16f", "#ff8fc5", "#83caff"] }
   };
+
+  if (galaxyThemeSelect) {
+    galaxyThemeSelect.value = selectedGalaxyDesign;
+    galaxyThemeSelect.addEventListener("change", () => {
+      const next = galaxyThemeSelect.value;
+      if (!galaxyDesignMotion[next]) return;
+      selectedGalaxyDesign = next;
+      builtInSongMeta.textContent = "Galaxy " + (next === "ilocano" ? "1" : next === "japanese" ? "2" : "3") + " selected · " + next.toUpperCase() + " visual theme.";
+    });
+  }
 
   function random(seed, n) {
     const value = Math.sin(seed * 127.1 + n * 78.233) * 43758.5453;
@@ -826,6 +838,94 @@
     // Slowly shifting nebula veils make the entire surrounding cloud field move;
     // the galaxy remains anchored with no camera rotation or zoom.
     drawNebulaFlow(c, seconds, renderMode);
+
+    // Galaxy 1: photo-inspired golden/cyan plasma arms. The broad spiral stays
+    // anchored while irregular flame filaments shimmer and flow along its curves.
+    if (selectedGalaxyDesign === "ilocano") {
+      const gx = W * .5, gy = H * .47, gr = Math.min(W, H) * .49;
+      const flameColors = ["#fff2d0", "#ffc477", "#ff865f", "#62dcff", "#a58cff"];
+      c.save();
+      c.globalCompositeOperation = "screen";
+      for (let arm = 0; arm < 2; arm++) {
+        for (let strand = 0; strand < 5; strand++) {
+          c.beginPath();
+          for (let n = 0; n <= 74; n++) {
+            const t = .24 + n / 74 * Math.PI * 3.02;
+            const flow = seconds * (.10 + strand * .012) + strand * 1.7 + arm * Math.PI;
+            const ripple = Math.sin(t * 2.35 + flow) * (.018 + strand * .002);
+            const r = gr * .105 * Math.exp(.205 * t) * (1 + ripple);
+            const a = t + arm * Math.PI + .22 + Math.sin(t * 1.8 + flow) * .018;
+            const x = gx + Math.cos(a) * r * 1.16;
+            const y = gy + Math.sin(a) * r * .88;
+            if (n === 0) c.moveTo(x, y); else c.lineTo(x, y);
+          }
+          const color = flameColors[(strand + arm * 2) % flameColors.length];
+          c.globalAlpha = .12 + .07 * Math.sin(seconds * .7 + strand + arm);
+          c.strokeStyle = color;
+          c.lineWidth = strand === 0 ? 11 : strand === 1 ? 6 : 1.8;
+          c.lineCap = "round";
+          c.shadowColor = color;
+          c.shadowBlur = strand < 2 ? 18 : 8;
+          c.stroke();
+        }
+      }
+      // Bright, irregular star-forming knots on the arms.
+      for (let i = 0; i < 34; i++) {
+        const arm = i % 2;
+        const t = .5 + random(i + 72, 1) * 8.2;
+        const r = gr * .105 * Math.exp(.205 * t);
+        const a = t + arm * Math.PI + .22;
+        const x = gx + Math.cos(a) * r * 1.16;
+        const y = gy + Math.sin(a) * r * .88;
+        const flicker = .35 + .65 * Math.pow(Math.max(0, Math.sin(seconds * (1.1 + random(i, 2)) + i)), 5);
+        c.globalAlpha = .28 + flicker * .58;
+        c.fillStyle = flameColors[i % flameColors.length];
+        c.shadowColor = c.fillStyle;
+        c.shadowBlur = 5 + flicker * 13;
+        c.beginPath();
+        c.arc(x, y, .7 + flicker * 1.45, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.restore();
+    }
+
+    // Falling foreground diamond dust: slow parallax, individual glints and
+    // short luminous tails. Uses elapsed render time, so Preview and MP4 match.
+    {
+      const count = renderMode === "mobile" ? 16 : 25;
+      const palette = galaxyDesignMotion[selectedGalaxyDesign].colors;
+      c.save();
+      c.globalCompositeOperation = "screen";
+      for (let i = 0; i < count; i++) {
+        const seed = i * 53.71 + 19;
+        const baseX = random(seed, 1) * W;
+        const baseY = random(seed, 2) * H;
+        const fall = 9 + random(seed, 3) * 18;
+        const y = (baseY + seconds * fall) % (H + 30) - 15;
+        const x = baseX + Math.sin(seconds * (.18 + random(seed, 4) * .16) + seed) * (5 + random(seed, 5) * 10);
+        const pulse = Math.pow(Math.max(0, Math.sin(seconds * (.8 + random(seed, 6) * .8) + seed)), 5);
+        const size = 1.1 + random(seed, 7) * 1.4 + pulse * 1.8;
+        const color = palette[i % palette.length];
+        c.globalAlpha = .18 + pulse * .72;
+        c.strokeStyle = color;
+        c.fillStyle = color;
+        c.shadowColor = color;
+        c.shadowBlur = 4 + pulse * 12;
+        c.lineWidth = .8;
+        c.beginPath();
+        c.moveTo(x, y - size * 2.2);
+        c.lineTo(x + size * .65, y);
+        c.lineTo(x, y + size * 2.2);
+        c.lineTo(x - size * .65, y);
+        c.closePath();
+        c.fill();
+        c.beginPath();
+        c.moveTo(x, y - size * 3.8);
+        c.lineTo(x, y - size * 2.1);
+        c.stroke();
+      }
+      c.restore();
+    }
 
     // Living Galaxy: fixed spiral structure with luminous waves and dust knots
     // travelling along the arms. The galaxy never spins or zooms.
