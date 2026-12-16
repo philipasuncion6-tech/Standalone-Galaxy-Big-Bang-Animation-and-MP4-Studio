@@ -839,53 +839,110 @@
     // the galaxy remains anchored with no camera rotation or zoom.
     drawNebulaFlow(c, seconds, renderMode);
 
-    // Galaxy 1: photo-inspired golden/cyan plasma arms. The broad spiral stays
-    // anchored while irregular flame filaments shimmer and flow along its curves.
+    // GALAXY 1 — match the supplied reference: a tilted, broad spiral disk,
+    // luminous ivory-gold core, cyan outer halo, rose/magenta star-forming lanes,
+    // and broken dark dust filaments. The disk is fixed; only plasma and knots flow.
     if (selectedGalaxyDesign === "ilocano") {
-      const gx = W * .5, gy = H * .47, gr = Math.min(W, H) * .49;
-      const flameColors = ["#fff2d0", "#ffc477", "#ff865f", "#62dcff", "#a58cff"];
+      const gx = W * .5, gy = H * .465, gr = Math.min(W, H) * .49;
+      const tilt = -.16;
+      const diskColors = ["#fff7dc", "#ffd59b", "#f4a8c9", "#75dfff", "#3baedc"];
       c.save();
+      c.translate(gx, gy);
+      c.rotate(tilt);
+      c.scale(1, .53);
+      c.translate(-gx, -gy);
       c.globalCompositeOperation = "screen";
+
+      // Broad, layered spiral lanes with a soft cyan outer disk and warm inner arms.
+      for (let layer = 0; layer < 4; layer++) {
+        const radius = gr * (.43 + layer * .055);
+        const halo = c.createRadialGradient(gx, gy, gr * .045, gx, gy, radius);
+        halo.addColorStop(0, "rgba(255,244,218,.30)");
+        halo.addColorStop(.30, layer % 2 ? "rgba(247,151,194,.18)" : "rgba(255,190,126,.20)");
+        halo.addColorStop(.68, "rgba(103,211,255,.12)");
+        halo.addColorStop(1, "rgba(70,190,255,0)");
+        c.globalAlpha = .62 - layer * .10;
+        c.fillStyle = halo;
+        c.beginPath();
+        c.ellipse(gx, gy, radius * 1.30, radius * .70, 0, 0, Math.PI * 2);
+        c.fill();
+      }
+
       for (let arm = 0; arm < 2; arm++) {
-        for (let strand = 0; strand < 5; strand++) {
+        for (let strand = 0; strand < 13; strand++) {
           c.beginPath();
-          for (let n = 0; n <= 74; n++) {
-            const t = .24 + n / 74 * Math.PI * 3.02;
-            const flow = seconds * (.10 + strand * .012) + strand * 1.7 + arm * Math.PI;
-            const ripple = Math.sin(t * 2.35 + flow) * (.018 + strand * .002);
-            const r = gr * .105 * Math.exp(.205 * t) * (1 + ripple);
-            const a = t + arm * Math.PI + .22 + Math.sin(t * 1.8 + flow) * .018;
-            const x = gx + Math.cos(a) * r * 1.16;
+          const offset = (strand - 6) * .035;
+          for (let n = 0; n <= 112; n++) {
+            const t = .12 + n / 112 * Math.PI * 3.18;
+            const ripple = Math.sin(t * 3.1 + strand * .8 + seconds * .22) * .018
+                         + Math.sin(t * 7.3 - strand) * .008;
+            const r = gr * (.075 + offset) * Math.exp(.205 * t) * (1 + ripple);
+            const a = t + arm * Math.PI + .30;
+            const x = gx + Math.cos(a) * r * 1.20;
             const y = gy + Math.sin(a) * r * .88;
             if (n === 0) c.moveTo(x, y); else c.lineTo(x, y);
           }
-          const color = flameColors[(strand + arm * 2) % flameColors.length];
-          c.globalAlpha = .12 + .07 * Math.sin(seconds * .7 + strand + arm);
+          const color = diskColors[(strand + arm * 2) % diskColors.length];
+          const shimmer = .72 + .28 * Math.sin(seconds * .65 + strand * .7 + arm);
+          c.globalAlpha = (strand < 3 ? .17 : .09) * shimmer;
           c.strokeStyle = color;
-          c.lineWidth = strand === 0 ? 11 : strand === 1 ? 6 : 1.8;
+          c.lineWidth = strand < 2 ? 13 : strand < 6 ? 6 : 2.2;
           c.lineCap = "round";
           c.shadowColor = color;
-          c.shadowBlur = strand < 2 ? 18 : 8;
+          c.shadowBlur = strand < 3 ? 15 : 7;
           c.stroke();
         }
       }
-      // Bright, irregular star-forming knots on the arms.
-      for (let i = 0; i < 34; i++) {
-        const arm = i % 2;
-        const t = .5 + random(i + 72, 1) * 8.2;
-        const r = gr * .105 * Math.exp(.205 * t);
-        const a = t + arm * Math.PI + .22;
-        const x = gx + Math.cos(a) * r * 1.16;
-        const y = gy + Math.sin(a) * r * .88;
-        const flicker = .35 + .65 * Math.pow(Math.max(0, Math.sin(seconds * (1.1 + random(i, 2)) + i)), 5);
-        c.globalAlpha = .28 + flicker * .58;
-        c.fillStyle = flameColors[i % flameColors.length];
-        c.shadowColor = c.fillStyle;
-        c.shadowBlur = 5 + flicker * 13;
+
+      // Fine brown-violet dust cuts across the warm inner disk like the reference.
+      c.globalCompositeOperation = "multiply";
+      for (let lane = 0; lane < 7; lane++) {
         c.beginPath();
-        c.arc(x, y, .7 + flicker * 1.45, 0, Math.PI * 2);
+        for (let n = 0; n <= 72; n++) {
+          const t = .35 + n / 72 * 5.8;
+          const r = gr * (.13 + lane * .012) * Math.exp(.16 * t);
+          const a = t + (lane % 2) * Math.PI + .28;
+          const x = gx + Math.cos(a) * r * 1.18;
+          const y = gy + Math.sin(a) * r * .84 + Math.sin(t * 4 + lane) * 2.1;
+          if (n === 0) c.moveTo(x, y); else c.lineTo(x, y);
+        }
+        c.globalAlpha = .12;
+        c.strokeStyle = "#492d4c";
+        c.lineWidth = 2.5 + (lane % 3);
+        c.stroke();
+      }
+      c.globalCompositeOperation = "screen";
+
+      // Turquoise and rose star-forming knots drift gently along the disk lanes.
+      for (let i = 0; i < 62; i++) {
+        const arm = i % 2;
+        const t = .55 + random(i + 172, 1) * 8.0;
+        const r = gr * .105 * Math.exp(.205 * t);
+        const a = t + arm * Math.PI + .30;
+        const x = gx + Math.cos(a) * r * 1.20;
+        const y = gy + Math.sin(a) * r * .88;
+        const flicker = .30 + .70 * Math.pow(Math.max(0, Math.sin(seconds * (.7 + random(i, 2) * .65) + i)), 5);
+        const color = i % 3 === 0 ? "#ff9acb" : i % 3 === 1 ? "#8ceaff" : "#ffe4bd";
+        c.globalAlpha = .20 + flicker * .48;
+        c.fillStyle = color;
+        c.shadowColor = color;
+        c.shadowBlur = 4 + flicker * 12;
+        c.beginPath();
+        c.arc(x, y, .8 + flicker * 1.6, 0, Math.PI * 2);
         c.fill();
       }
+
+      // Fixed, brilliant ivory nucleus with a soft warm bloom.
+      const core = c.createRadialGradient(gx, gy, 1, gx, gy, gr * .18);
+      core.addColorStop(0, "rgba(255,255,239,.95)");
+      core.addColorStop(.18, "rgba(255,226,180,.62)");
+      core.addColorStop(.48, "rgba(255,177,154,.20)");
+      core.addColorStop(1, "rgba(255,170,210,0)");
+      c.globalAlpha = .92;
+      c.fillStyle = core;
+      c.beginPath();
+      c.ellipse(gx, gy, gr * .20, gr * .105, 0, 0, Math.PI * 2);
+      c.fill();
       c.restore();
     }
 
