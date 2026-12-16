@@ -326,59 +326,55 @@
       bg.fillRect(0, 0, W, H);
     }
 
-    // Two broad logarithmic spiral arms, built from layered soft strokes.
+    // Two logarithmic spiral arms with a natural outward fade.
+    // Broad, overlapping color clouds taper gradually; no hard tube-like core.
     const armColors = [
-      ["rgba(115,157,255,.12)", "rgba(120,177,255,.48)", "rgba(205,190,255,.10)"],
-      ["rgba(65,193,208,.10)", "rgba(218,126,190,.42)", "rgba(245,185,130,.09)"]
+      ["rgba(112,155,255,.24)", "rgba(120,177,255,.34)", "rgba(205,190,255,.02)"],
+      ["rgba(65,193,208,.20)", "rgba(218,126,190,.30)", "rgba(245,185,130,.02)"]
     ];
     for (let arm = 0; arm < 2; arm++) {
-      for (const layer of [
-        { width: 76, alpha: .42, blur: 26 },
-        { width: 42, alpha: .48, blur: 17 },
-        { width: 19, alpha: .58, blur: 9 },
-        { width: 5.2, alpha: .72, blur: 3 }
-      ]) {
-        bg.save();
-        bg.globalAlpha = layer.alpha;
-        bg.shadowColor = arm === 0 ? "rgba(105,145,255,.45)" : "rgba(220,115,185,.38)";
-        bg.shadowBlur = layer.blur;
-        const gradient = bg.createLinearGradient(cx-radius, cy-radius, cx+radius, cy+radius);
+      const points = [];
+      for (let step = 0; step <= 300; step++) {
+        const t = .20 + step / 300 * Math.PI * 3.05;
+        const r = radius * .105 * Math.exp(.205 * t);
+        const a = t + arm * Math.PI + .22;
+        points.push({
+          x: cx + Math.cos(a) * r * 1.16,
+          y: cy + Math.sin(a) * r * .88
+        });
+      }
+
+      // Paint short overlapping sections so width, color and light diffuse
+      // progressively from the inner arm toward a soft, vanishing outer tip.
+      const chunks = 30;
+      for (let chunk = 0; chunk < chunks; chunk++) {
+        const p = (chunk + .5) / chunks;
+        const fade = Math.pow(1 - p, 1.18);
+        const width = 5 + 62 * Math.pow(1 - p, .82);
+        const alpha = .025 + .30 * fade;
+        const from = Math.floor(chunk / chunks * 300);
+        const to = Math.min(300, Math.ceil((chunk + 1) / chunks * 300));
+        const gradient = bg.createLinearGradient(
+          points[from].x, points[from].y, points[to].x, points[to].y
+        );
         gradient.addColorStop(0, armColors[arm][0]);
-        gradient.addColorStop(.52, armColors[arm][1]);
+        gradient.addColorStop(.58, armColors[arm][1]);
         gradient.addColorStop(1, armColors[arm][2]);
+
+        bg.save();
+        bg.globalAlpha = alpha;
         bg.strokeStyle = gradient;
-        bg.lineWidth = layer.width;
+        bg.lineWidth = width;
         bg.lineCap = "round";
+        bg.lineJoin = "round";
+        bg.shadowColor = arm === 0 ? "rgba(105,145,255,.42)" : "rgba(220,115,185,.34)";
+        bg.shadowBlur = 7 + 22 * fade;
         bg.beginPath();
-        for (let step = 0; step <= 260; step++) {
-          const t = .20 + step / 260 * Math.PI * 3.05;
-          const r = radius * .105 * Math.exp(.205 * t);
-          const a = t + arm * Math.PI + .22;
-          const x = cx + Math.cos(a) * r * 1.16;
-          const y = cy + Math.sin(a) * r * .88;
-          if (step === 0) bg.moveTo(x, y); else bg.lineTo(x, y);
-        }
+        bg.moveTo(points[from].x, points[from].y);
+        for (let i = from + 1; i <= to; i++) bg.lineTo(points[i].x, points[i].y);
         bg.stroke();
         bg.restore();
       }
-
-      // Dark dust lanes run along the inner edge of each arm.
-      bg.save();
-      bg.globalAlpha = .34;
-      bg.strokeStyle = "rgba(1,4,13,.42)";
-      bg.lineWidth = 10;
-      bg.lineCap = "round";
-      bg.beginPath();
-      for (let step = 0; step <= 220; step++) {
-        const t = .52 + step / 220 * Math.PI * 2.72;
-        const r = radius * .112 * Math.exp(.205 * t);
-        const a = t + arm * Math.PI + .38;
-        const x = cx + Math.cos(a) * r * 1.13;
-        const y = cy + Math.sin(a) * r * .86;
-        if (step === 0) bg.moveTo(x, y); else bg.lineTo(x, y);
-      }
-      bg.stroke();
-      bg.restore();
     }
 
     // Small, fixed star-forming knots sit inside the arms; no frame-by-frame particles.
