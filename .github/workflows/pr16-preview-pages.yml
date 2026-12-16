@@ -38,7 +38,7 @@ jobs:
 
       - name: Prepare FFmpeg engine assets
         run: |
-          mkdir -p site/assets site/pr-16/assets
+          mkdir -p site/assets site/pr-16/assets site/pr-17/assets
           BASE="https://raw.githubusercontent.com/philipasuncion6-tech/AUTUMN-TREE-LOVE-NOTE-STUDIO/main/assets"
           curl -fL "$BASE/ffmpeg-core-esm.js" -o site/assets/ffmpeg-core-esm.js
           curl -fL "$BASE/ffmpeg-core-esm.wasm" -o site/assets/ffmpeg-core-esm.wasm
@@ -55,10 +55,10 @@ jobs:
           test -s site/pr-17/js/galaxy-studio.js
           test -s site/pr-17/songs/Ilocano/song.mp3
           test -s site/pr-17/songs/Japanese/song.mp3
-          test -s site/pr-17/songs/Tagalog/song.mp3
           cp site/assets/ffmpeg-core-esm.js site/pr-17/assets/
           cp site/assets/ffmpeg-core-esm.wasm site/pr-17/assets/
           cp site/assets/814.ffmpeg.js site/pr-17/assets/
+          test -s site/pr-17/songs/Tagalog/song.mp3
           printf '%s\\n' "PR17 three-Galaxy preview source: ${{ github.sha }}" > site/pr-17/PREVIEW-BUILD.txt
           printf '%s\\n' "PR16 realistic Galaxy preview source: ${{ github.sha }}" > site/pr-16/PREVIEW-BUILD.txt
 
