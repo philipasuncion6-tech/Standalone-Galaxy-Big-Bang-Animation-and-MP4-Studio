@@ -33,6 +33,43 @@
   const gifBackgroundInput = document.getElementById("gifBackgroundFile");
   const clearGifBackgroundBtn = document.getElementById("clearGifBackgroundBtn");
   const gifBackgroundName = document.getElementById("gifBackgroundName");
+  const photoBackgroundInput = document.getElementById("photoBackgroundFile");
+  const clearPhotoBackgroundBtn = document.getElementById("clearPhotoBackgroundBtn");
+  const photoBackgroundName = document.getElementById("photoBackgroundName");
+  let photoBackgroundImage = null;
+  let photoBackgroundObjectUrl = null;
+
+  photoBackgroundInput.addEventListener("change", () => {
+    const file = photoBackgroundInput.files && photoBackgroundInput.files[0];
+    if (!file) return;
+    if (!/^image\\/(jpeg|png)$/.test(file.type) && !/\\.(jpe?g|png)$/i.test(file.name)) {
+      photoBackgroundName.textContent = "Please choose a JPG or PNG photo.";
+      photoBackgroundInput.value = "";
+      return;
+    }
+    if (photoBackgroundObjectUrl) URL.revokeObjectURL(photoBackgroundObjectUrl);
+    photoBackgroundObjectUrl = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      photoBackgroundImage = image;
+      photoBackgroundName.textContent = file.name + " · static photo with live particle overlay";
+      clearPhotoBackgroundBtn.disabled = false;
+    };
+    image.onerror = () => {
+      photoBackgroundImage = null;
+      photoBackgroundName.textContent = "Could not load this photo. Choose another image.";
+      clearPhotoBackgroundBtn.disabled = true;
+    };
+    image.src = photoBackgroundObjectUrl;
+  });
+  clearPhotoBackgroundBtn.addEventListener("click", () => {
+    photoBackgroundImage = null;
+    if (photoBackgroundObjectUrl) URL.revokeObjectURL(photoBackgroundObjectUrl);
+    photoBackgroundObjectUrl = null;
+    photoBackgroundInput.value = "";
+    photoBackgroundName.textContent = "Animated Galaxy artwork active";
+    clearPhotoBackgroundBtn.disabled = true;
+  });
   // Decode GIF frames explicitly instead of relying on Chromium's animated
   // HTMLImageElement clock (which can stall when sampled by canvas capture).
   // The decoded frame canvas is shared by Preview and MP4 rendering.
@@ -984,6 +1021,8 @@
       c.restore();
     }
 
+    // A selected still-photo background replaces the moving procedural galaxy.
+    if (!photoBackgroundImage) {
     // Living Galaxy: fixed spiral structure with luminous waves and dust knots
     // travelling along the arms. The galaxy never spins or zooms.
     {
@@ -1047,6 +1086,7 @@
       c.fill();
       c.restore();
     }
+    }
     if (gifBackgroundReady && gifBackgroundFrameCanvas.width > 0) {
       // The WebCodecs path advances decoded frames independently; keep the planet at a fixed size.
       drawContainedPlanetGif(gifBackgroundFrameCanvas, gifBackgroundFrameCanvas.width, gifBackgroundFrameCanvas.height);
@@ -1054,6 +1094,17 @@
                gifBackgroundFallbackImage.complete && gifBackgroundFallbackImage.naturalWidth > 0) {
       // Compatibility path uses the same proportional sizing as WebCodecs.
       drawContainedPlanetGif(gifBackgroundFallbackImage, gifBackgroundFallbackImage.naturalWidth, gifBackgroundFallbackImage.naturalHeight);
+    }
+
+    // Replace all static/procedural Galaxy layers with the selected photo.
+    // Animated star glints, diamond sparkles, drifting dust, lyrics and messages
+    // are drawn afterward and remain live in both Preview and MP4 export.
+    if (photoBackgroundImage) {
+      c.save();
+      c.globalAlpha = 1;
+      c.globalCompositeOperation = "source-over";
+      c.drawImage(photoBackgroundImage, 0, 0, W, H);
+      c.restore();
     }
 
     // Restrained deep-space detail: fixed star positions and gentle twinkle.
