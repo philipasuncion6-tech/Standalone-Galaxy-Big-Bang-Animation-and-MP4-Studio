@@ -303,7 +303,7 @@
     base.addColorStop(0, "#41466f");
     base.addColorStop(.34, "#252e54");
     base.addColorStop(.72, "#111d39");
-    base.addColorStop(1, "#081326");
+    base.addColorStop(1, "#102044");
     bg.fillStyle = base;
     bg.fillRect(0, 0, W, H);
 
@@ -436,7 +436,7 @@
     const vignette = bg.createRadialGradient(cx, cy, radius*.45, cx, cy, radius*1.75);
     vignette.addColorStop(0, "rgba(0,0,0,0)");
     vignette.addColorStop(.72, "rgba(0,0,0,.025)");
-    vignette.addColorStop(1, "rgba(0,0,0,.14)");
+    vignette.addColorStop(1, "rgba(0,0,0,.035)");
     bg.fillStyle = vignette;
     bg.fillRect(0, 0, W, H);
   }
@@ -686,26 +686,10 @@
         // Slow outward flow along each fixed spiral arm: visible movement,
         // without rotating the galaxy or moving the camera.
         const phase = (seconds * 0.038 + arm * 0.5) % 1;
-        const gradient = c.createLinearGradient(gx-gr, gy-gr, gx+gr, gy+gr);
-        gradient.addColorStop(0, "rgba(100,170,255,0)");
-        gradient.addColorStop(.45, arm ? "rgba(255,125,205,.52)" : "rgba(105,185,255,.58)");
-        gradient.addColorStop(1, "rgba(255,220,170,0)");
-        c.strokeStyle = gradient;
-        c.lineCap = "round";
-        c.lineWidth = 15;
-        c.shadowColor = arm ? "#ff75c8" : "#79c9ff";
-        c.shadowBlur = 22;
+        // The full spiral arms are already baked into the cached background.
+        // Redraw only the moving filaments below; this avoids rebuilding two
+        // 260-point glowing paths on every preview/export frame.
         c.globalAlpha = .42 * pulse;
-        c.beginPath();
-        for (let step = 0; step <= 260; step++) {
-          const t = .20 + step / 260 * Math.PI * 3.05;
-          const r = gr * .105 * Math.exp(.205 * t);
-          const a = t + arm * Math.PI + .22;
-          const x = gx + Math.cos(a) * r * 1.16;
-          const y = gy + Math.sin(a) * r * .88;
-          if (!step) c.moveTo(x,y); else c.lineTo(x,y);
-        }
-        c.stroke();
 
         // Flowing luminous filaments make the spiral visibly alive.
         // Each short trail follows the arm curvature; no full-scene spin.
@@ -764,7 +748,7 @@
 
     // Restrained deep-space detail: fixed star positions and gentle twinkle.
     // The galaxy itself stays steady; no camera spin, zoom, drifting arms or particle storm.
-    const starCount = renderMode === "mobile" ? 50 : 78;
+    const starCount = renderMode === "mobile" ? 34 : 48;
     const starColors = ["#ffffff", "#b9dcff", "#d9c8ff", "#ffd9c2", "#9de8ef"];
     for (let i = 0; i < starCount; i++) {
       const seed = i * 91.73;
@@ -781,7 +765,7 @@
     c.globalAlpha = 1;
 
     // A few faint foreground stars add depth without crossing the galaxy like comets.
-    const accentCount = renderMode === "mobile" ? 5 : 8;
+    const accentCount = renderMode === "mobile" ? 3 : 5;
     for (let i = 0; i < accentCount; i++) {
       const seed = i * 47.19 + 13;
       const x = random(seed, 1) * W;
@@ -798,7 +782,7 @@
 
     // A restrained field of drifting interstellar dust replaces some of the
     // old fixed twinkles. Fewer total points, slow parallax, and no heavy blur.
-    const dustCount = renderMode === "mobile" ? 25 : 38;
+    const dustCount = renderMode === "mobile" ? 12 : 18;
     for (let i = 0; i < dustCount; i++) {
       const seed = i * 63.17 + 29;
       const baseX = random(seed, 1) * W;
