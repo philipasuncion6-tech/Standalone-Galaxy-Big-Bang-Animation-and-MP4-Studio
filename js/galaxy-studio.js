@@ -42,7 +42,7 @@
   photoBackgroundInput.addEventListener("change", () => {
     const file = photoBackgroundInput.files && photoBackgroundInput.files[0];
     if (!file) return;
-    if (!/^image\\/(jpeg|png)$/.test(file.type) && !/\\.(jpe?g|png)$/i.test(file.name)) {
+    if (!/^image\/(jpeg|png)$/.test(file.type) && !/\.(jpe?g|png)$/i.test(file.name)) {
       photoBackgroundName.textContent = "Please choose a JPG or PNG photo.";
       photoBackgroundInput.value = "";
       return;
