@@ -61,9 +61,9 @@
     for (let row = 0; row < 3; row++) {
       for (let col = 0; col < 3; col++) {
         rotatingGalaxySourceContext.save();
-        rotatingGalaxySourceContext.translate(col * width + (col % 2 ? width : 0),
-                                               row * height + (row % 2 ? height : 0));
-        rotatingGalaxySourceContext.scale(col % 2 ? -1 : 1, row % 2 ? -1 : 1);
+        rotatingGalaxySourceContext.translate(col * width + (col !== 1 ? width : 0),
+                                               row * height + (row !== 1 ? height : 0));
+        rotatingGalaxySourceContext.scale(col !== 1 ? -1 : 1, row !== 1 ? -1 : 1);
         rotatingGalaxySourceContext.drawImage(image, 0, 0, width, height);
         rotatingGalaxySourceContext.restore();
       }
