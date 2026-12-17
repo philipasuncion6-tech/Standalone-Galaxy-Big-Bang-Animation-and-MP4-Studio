@@ -1248,6 +1248,65 @@
       c.fill();
     }
     c.globalAlpha = 1;
+
+    // Live comet field: several independent paths cross the scene in different
+    // directions. Time-based positions keep Preview and MP4 frame-for-frame aligned.
+    {
+      const cometPalette = ["#9feaff", "#ff9edc", "#ffd88a", "#c8b7ff"];
+      const cometCount = renderMode === "mobile" ? 3 : 4;
+      c.save();
+      c.globalCompositeOperation = "lighter";
+      for (let i = 0; i < cometCount; i++) {
+        const seed = i * 31.73 + 17;
+        const duration = 8.5 + random(seed, 1) * 4.5;
+        const progress = ((seconds / duration) + random(seed, 2)) % 1;
+        const direction = i % 4;
+        let sx, sy, ex, ey;
+        if (direction === 0) { sx = -W * .12; sy = H * (.16 + random(seed, 3) * .42); ex = W * 1.12; ey = sy + H * (.20 + random(seed, 4) * .20); }
+        else if (direction === 1) { sx = W * (.12 + random(seed, 3) * .42); sy = H * 1.12; ex = sx + W * (.20 + random(seed, 4) * .22); ey = -H * .12; }
+        else if (direction === 2) { sx = W * 1.12; sy = H * (.24 + random(seed, 3) * .36); ex = -W * .12; ey = sy - H * (.16 + random(seed, 4) * .20); }
+        else { sx = W * (.58 + random(seed, 3) * .28); sy = -H * .12; ex = sx - W * (.18 + random(seed, 4) * .20); ey = H * 1.12; }
+        const x = sx + (ex - sx) * progress;
+        const y = sy + (ey - sy) * progress;
+        const dx = ex - sx, dy = ey - sy;
+        const length = Math.hypot(dx, dy) || 1;
+        const ux = dx / length, uy = dy / length;
+        const tail = 24 + random(seed, 5) * 22;
+        const tx = x - ux * tail, ty = y - uy * tail;
+        const fade = Math.min(1, progress * 7, (1 - progress) * 7);
+        const color = cometPalette[i % cometPalette.length];
+        const gradient = c.createLinearGradient(tx, ty, x, y);
+        gradient.addColorStop(0, "rgba(255,255,255,0)");
+        gradient.addColorStop(.55, color);
+        gradient.addColorStop(1, "#ffffff");
+        c.globalAlpha = .78 * fade;
+        c.strokeStyle = gradient;
+        c.lineWidth = 1.1 + random(seed, 6) * 1.1;
+        c.lineCap = "round";
+        c.shadowColor = color;
+        c.shadowBlur = 9;
+        c.beginPath();
+        c.moveTo(tx, ty);
+        c.lineTo(x, y);
+        c.stroke();
+        c.globalAlpha = fade;
+        c.fillStyle = "#ffffff";
+        c.shadowColor = color;
+        c.shadowBlur = 13;
+        c.beginPath();
+        c.arc(x, y, 1.5 + random(seed, 7) * 1.1, 0, Math.PI * 2);
+        c.fill();
+        // Tiny cross flare at the comet head.
+        c.globalAlpha = .55 * fade;
+        c.lineWidth = .65;
+        c.beginPath();
+        c.moveTo(x - 4, y); c.lineTo(x + 4, y);
+        c.moveTo(x, y - 4); c.lineTo(x, y + 4);
+        c.stroke();
+      }
+      c.restore();
+    }
+
     c.textAlign="center";c.shadowColor="#080817";c.shadowBlur=14;
     c.fillStyle="#e5ddff";c.font="bold 27px Georgia";
     c.fillText("GALAXY BIG BANG",270,53);
