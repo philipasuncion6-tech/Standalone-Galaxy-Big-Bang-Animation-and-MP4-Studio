@@ -1,0 +1,47 @@
+name: Build Galaxy Big Bang Native Hybrid Android APK
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'android-apk/**'
+      - '.github/workflows/build-android-apk.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Bundle offline MP4 engine
+        run: |
+          mkdir -p /tmp/galaxy-vendor android-apk/app/src/main/assets/assets/vendor
+          npm install --prefix /tmp/galaxy-vendor --no-save --no-package-lock @ffmpeg/ffmpeg@0.12.10 @ffmpeg/util@0.12.1 @ffmpeg/core@0.12.6
+          cp /tmp/galaxy-vendor/node_modules/@ffmpeg/ffmpeg/dist/umd/ffmpeg.js android-apk/app/src/main/assets/assets/vendor/ffmpeg.js
+          cp /tmp/galaxy-vendor/node_modules/@ffmpeg/ffmpeg/dist/umd/814.ffmpeg.js android-apk/app/src/main/assets/assets/814.ffmpeg.js
+          cp /tmp/galaxy-vendor/node_modules/@ffmpeg/util/dist/umd/index.js android-apk/app/src/main/assets/assets/vendor/ffmpeg-util.js
+          cp /tmp/galaxy-vendor/node_modules/@ffmpeg/core/dist/esm/ffmpeg-core.js android-apk/app/src/main/assets/assets/ffmpeg-core-esm.js
+          cp /tmp/galaxy-vendor/node_modules/@ffmpeg/core/dist/esm/ffmpeg-core.wasm android-apk/app/src/main/assets/assets/ffmpeg-core-esm.wasm
+      - name: Build debug APK
+        working-directory: android-apk
+        run: gradle --no-daemon assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Galaxy-Big-Bang-Native-Hybrid-APK
+          path: android-apk/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
