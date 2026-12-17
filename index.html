@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#070817">
   <meta name="description" content="Create a living galaxy animation and export a personal cosmic memory as MP4.">
   <title>Galaxy Big Bang Animation & MP4 Studio</title>
-  <link rel="stylesheet" href="css/style.css?v=6">
+  <link rel="stylesheet" href="css/style.css?v=9">
   <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/umd/index.js"></script>
 </head>
@@ -35,12 +35,41 @@
         <button class="secondary-button" id="pauseBtn" type="button">Pause Animation</button>
         <button class="secondary-button" id="resumeBtn" type="button" hidden>Resume Animation</button>
       </div>
+      <div class="gif-background-controls">
+        <label class="secondary-button gif-picker-button" for="gifBackgroundFile">▧ Choose GIF Background</label>
+        <input id="gifBackgroundFile" type="file" accept="image/gif,.gif">
+        <button class="secondary-button" id="clearGifBackgroundBtn" type="button" disabled>Remove GIF</button>
+        <div class="audio-file-meta" id="gifBackgroundName">Original Galaxy background active</div>
+        <p class="helper">Animated GIF runs independently behind the Galaxy effects and is included in MP4 export.</p>
+      </div>
+      <div class="gif-background-controls">
+        <label class="secondary-button gif-picker-button" for="photoBackgroundFile">✦ Use Static Galaxy Photo</label>
+        <input id="photoBackgroundFile" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png">
+        <button class="secondary-button" id="clearPhotoBackgroundBtn" type="button" disabled>Remove Photo</button>
+        <div class="audio-file-meta" id="photoBackgroundName">Animated Galaxy artwork active</div>
+        <p class="helper">A still Galaxy photo becomes the background; live particles, lyrics and messages continue moving over it in Preview and MP4.</p>
+      </div>
     </section>
 
     <section class="karaoke-panel">
       <span class="eyebrow">GALAXY KARAOKE INPUT</span>
       <h2>Audio &amp; Lyrics Studio</h2>
-      <p class="helper">Import your song and its timed LRC file. Lyrics slide in sync with the audio and stay above your personal message.</p>
+      <p class="helper">Choose a built-in TOYANG song to activate its own Galaxy Big Bang design, or import your own audio and LRC.</p>
+      <label for="galaxyTheme">GALAXY THEME SELECTOR · MP4</label>
+      <select id="galaxyTheme" aria-label="Choose Galaxy theme">
+        <option value="ilocano">Galaxy 1 · Golden / Cyan Flame Spiral</option>
+        <option value="japanese">Galaxy 2 · Pink / Cyan Vortex</option>
+        <option value="tagalog">Galaxy 3 · Golden / Blue Spiral</option>
+      </select>
+      <div class="audio-file-meta">Changing this selector changes the Galaxy artwork and animated foreground particles in both Preview and MP4.</div>
+      <label for="builtInSong">TOYANG BUILT-IN SONGS</label>
+      <select id="builtInSong">
+        <option value="">— Select a language / song —</option>
+        <option value="ilocano">Ilocano · Ti Dalan a Magnak Kadua Ka · Blue / Aqua / Gold Galaxy</option>
+        <option value="japanese">Japanese · 君と歩く 道 · Pink / Cyan / Violet Galaxy</option>
+        <option value="tagalog">Tagalog · Ang Daan na Kasama Ka · Gold / Pink / Blue Galaxy</option>
+      </select>
+      <div class="audio-file-meta" id="builtInSongMeta">Each song has its own animated nebula, spiral color bloom and diamond sparkles.</div>
       <label for="audioFile">Import MP3 / Audio</label>
       <input id="audioFile" type="file" accept=".mp3,audio/mpeg,audio/*">
       <div class="audio-file-meta" id="audioFileName">No audio selected</div>
@@ -116,6 +145,6 @@
 
     <footer>Created with imagination by <strong>Asuncion</strong></footer>
   </main>
-  <script src="js/galaxy-studio.js?v=6"></script>
+  <script src="js/galaxy-studio.js?v=9"></script>
 </body>
 </html>
