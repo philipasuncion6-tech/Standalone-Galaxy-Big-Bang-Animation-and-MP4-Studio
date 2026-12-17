@@ -38,6 +38,42 @@
   const photoBackgroundName = document.getElementById("photoBackgroundName");
   let photoBackgroundImage = null;
   let photoBackgroundObjectUrl = null;
+  // Galaxy 1 photo motion: rotate the complete luminous disk as one layer.
+  // A wide feathered circular matte keeps the far outer starfield stationary
+  // and hides the rectangular edges of the rotated source image.
+  const rotatingGalaxyCanvas = document.createElement("canvas");
+  const rotatingGalaxyContext = rotatingGalaxyCanvas.getContext("2d");
+  let rotatingGalaxySize = "";
+  function drawRotatingGalaxyPhoto(target, image, width, height, seconds) {
+    const sizeKey = width + "x" + height;
+    if (rotatingGalaxySize !== sizeKey) {
+      rotatingGalaxyCanvas.width = width;
+      rotatingGalaxyCanvas.height = height;
+      rotatingGalaxySize = sizeKey;
+    }
+    const cx = width * 0.5;
+    const cy = height * 0.44;
+    const radius = Math.min(width, height) * 0.80;
+    rotatingGalaxyContext.clearRect(0, 0, width, height);
+    rotatingGalaxyContext.save();
+    rotatingGalaxyContext.translate(cx, cy);
+    // One steady direction; one full revolution every 36 seconds.
+    rotatingGalaxyContext.rotate((seconds * Math.PI * 2) / 36);
+    rotatingGalaxyContext.translate(-cx, -cy);
+    rotatingGalaxyContext.drawImage(image, 0, 0, width, height);
+    rotatingGalaxyContext.restore();
+    rotatingGalaxyContext.save();
+    rotatingGalaxyContext.globalCompositeOperation = "destination-in";
+    const matte = rotatingGalaxyContext.createRadialGradient(cx, cy, radius * 0.86, cx, cy, radius);
+    matte.addColorStop(0, "rgba(255,255,255,1)");
+    matte.addColorStop(0.72, "rgba(255,255,255,1)");
+    matte.addColorStop(1, "rgba(255,255,255,0)");
+    rotatingGalaxyContext.fillStyle = matte;
+    rotatingGalaxyContext.fillRect(0, 0, width, height);
+    rotatingGalaxyContext.restore();
+    target.drawImage(image, 0, 0, width, height);
+    target.drawImage(rotatingGalaxyCanvas, 0, 0);
+  }
 
   photoBackgroundInput.addEventListener("change", () => {
     const file = photoBackgroundInput.files && photoBackgroundInput.files[0];
@@ -1103,7 +1139,11 @@
       c.save();
       c.globalAlpha = 1;
       c.globalCompositeOperation = "source-over";
-      c.drawImage(photoBackgroundImage, 0, 0, W, H);
+      if (selectedGalaxyDesign === "ilocano") {
+        drawRotatingGalaxyPhoto(c, photoBackgroundImage, W, H, seconds);
+      } else {
+        c.drawImage(photoBackgroundImage, 0, 0, W, H);
+      }
       c.restore();
     }
 
