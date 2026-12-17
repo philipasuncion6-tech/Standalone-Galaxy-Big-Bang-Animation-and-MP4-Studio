@@ -1,0 +1,62 @@
+name: Deploy isolated PR14 preview
+
+on:
+  push:
+    branches:
+      - fix/website-live-preview-during-mp4
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy-preview:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}pr-14/
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout stable main website
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: site
+
+      - name: Checkout PR14 website into isolated folder
+        uses: actions/checkout@v4
+        with:
+          ref: fix/website-live-preview-during-mp4
+          path: site/pr-14
+
+      - name: Prepare FFmpeg engine assets for both site versions
+        run: |
+          mkdir -p site/assets site/pr-14/assets
+          BASE="https://raw.githubusercontent.com/philipasuncion6-tech/AUTUMN-TREE-LOVE-NOTE-STUDIO/main/assets"
+          curl -fL "$BASE/ffmpeg-core-esm.js" -o site/assets/ffmpeg-core-esm.js
+          curl -fL "$BASE/ffmpeg-core-esm.wasm" -o site/assets/ffmpeg-core-esm.wasm
+          curl -fL "$BASE/814.ffmpeg.js" -o site/assets/814.ffmpeg.js
+          cp site/assets/ffmpeg-core-esm.js site/pr-14/assets/
+          cp site/assets/ffmpeg-core-esm.wasm site/pr-14/assets/
+          cp site/assets/814.ffmpeg.js site/pr-14/assets/
+          test -s site/index.html
+          test -s site/pr-14/index.html
+          test -s site/pr-14/js/galaxy-studio.js
+          test -s site/pr-14/assets/ffmpeg-core-esm.wasm
+          printf '%s\n' "PR14 preview source: ${{ github.sha }}" > site/pr-14/PREVIEW-BUILD.txt
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload combined site (main root plus PR14 preview path)
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy combined site
+        id: deployment
+        uses: actions/deploy-pages@v4

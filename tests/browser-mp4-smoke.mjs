@@ -22,6 +22,39 @@ const page = await browser.newPage({ viewport: { width: 390, height: 844 }, acce
 page.on("pageerror", error => console.error("PAGE ERROR:", error.message));
 try {
   await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle", timeout: 60000 });
+
+  // Confirm the Galaxy itself animates, not merely the Preview refreshes.
+  await page.locator("#galaxyCanvas").evaluate(canvas => {
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    window.__galaxyFrameA = context.getImageData(35, 220, 470, 470).data;
+  });
+  await page.waitForTimeout(900);
+  const galaxyMotion = await page.locator("#galaxyCanvas").evaluate(canvas => {
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    const current = context.getImageData(35, 220, 470, 470).data;
+    const first = window.__galaxyFrameA;
+    let changed = 0, totalDelta = 0;
+    for (let i = 0; i < current.length; i += 4) {
+      const delta = Math.abs(current[i] - first[i]) +
+        Math.abs(current[i + 1] - first[i + 1]) +
+        Math.abs(current[i + 2] - first[i + 2]);
+      if (delta > 24) changed++;
+      totalDelta += delta;
+    }
+    return { changed, totalDelta };
+  });
+  if (galaxyMotion.changed < 180 || galaxyMotion.totalDelta < 12000) {
+    throw new Error("Galaxy spiral animation is too static: " + JSON.stringify(galaxyMotion));
+  }
+  const galaxyTheme = page.locator("#galaxyTheme");
+  if (await galaxyTheme.count() !== 1) throw new Error("Galaxy Theme selector is missing.");
+  if (!(await galaxyTheme.isDisabled())) throw new Error("Galaxy visual must remain fixed across all songs.");
+  if (await galaxyTheme.inputValue() !== "ilocano") throw new Error("Shared PR-17 Galaxy visual is not selected.");
+  for (const song of ["ilocano", "japanese", "tagalog"]) {
+    await page.locator("#builtInSong").selectOption(song);
+    if (await galaxyTheme.inputValue() !== "ilocano") throw new Error("Galaxy visual changed when selecting " + song);
+  }
+  await page.locator("#builtInSong").selectOption("ilocano");
   const font = page.locator("#fontStyle");
   const animation = page.locator("#fontAnimation");
   if (!(await animation.isDisabled())) throw new Error("Animation selector should be disabled for Normal Font.");
@@ -33,7 +66,7 @@ try {
   await page.locator("#captionColor").dispatchEvent("input");
   if ((await page.locator("#captionColorValue").innerText()).toUpperCase() !== "#00FFCC") throw new Error("Caption color UI did not update.");
 
-  await page.locator("#audioFile").setInputFiles({ name: "galaxy-test.wav", mimeType: "audio/wav", buffer: makeWav(3) });
+  await page.locator("#audioFile").setInputFiles({ name: "galaxy-test.wav", mimeType: "audio/wav", buffer: makeWav(12) });
   await page.waitForFunction(() => {
     const audio = document.querySelector("#karaokeAudio");
     return audio && audio.readyState >= 1 && Number.isFinite(audio.duration) && audio.duration > 2;
@@ -73,9 +106,61 @@ try {
   if (!sweepWidths.some(width => width > 8)) throw new Error("Timed karaoke highlight sweep did not advance with the LRC interval.");
   await page.locator("#audioPauseBtn").click();
 
-  const downloadPromise = page.waitForEvent("download", { timeout: 300000 });
+  // Load a generated two-frame GIF and verify the explicit decoded-frame canvas advances.
+  await page.locator("#gifBackgroundFile").setInputFiles("/tmp/animated-background.gif");
+  await page.waitForFunction(() => document.querySelector("#gifBackgroundName").textContent.includes("animated GIF background active"), null, { timeout: 10000 });
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector("#gifBackgroundFrameCanvas");
+    return canvas && canvas.width > 0 && canvas.height > 0;
+  }, null, { timeout: 5000 });
+  await page.evaluate(() => {
+    window.__gifFrameColors = [];
+    const source = document.querySelector("#gifBackgroundFrameCanvas");
+    const probe = document.createElement("canvas");
+    probe.width = 2; probe.height = 2;
+    const probeContext = probe.getContext("2d", { willReadFrequently: true });
+    const sampleFrame = () => {
+      probeContext.clearRect(0, 0, 2, 2);
+      probeContext.drawImage(source, 0, 0, 2, 2);
+      const pixel = probeContext.getImageData(0, 0, 1, 1).data;
+      window.__gifFrameColors.push([pixel[0], pixel[1], pixel[2]].join(","));
+      if (new Set(window.__gifFrameColors).size < 2 && window.__gifFrameColors.length < 120) {
+        requestAnimationFrame(sampleFrame);
+      }
+    };
+    requestAnimationFrame(sampleFrame);
+  });
+  await page.waitForFunction(() => new Set(window.__gifFrameColors || []).size >= 2, null, { timeout: 10000 });
+  if (await page.locator("#clearGifBackgroundBtn").isDisabled()) throw new Error("GIF Remove control did not enable after loading.");
+
+  // Instrument only the visible Preview canvas. Export uses a separate offscreen canvas. Export uses a separate offscreen canvas.
+  await page.evaluate(() => {
+    window.__visiblePreviewFrames = 0;
+    const originalClearRect = CanvasRenderingContext2D.prototype.clearRect;
+    CanvasRenderingContext2D.prototype.clearRect = function(...args) {
+      if (this.canvas && this.canvas.id === "galaxyCanvas") window.__visiblePreviewFrames++;
+      return originalClearRect.apply(this, args);
+    };
+  });
+
+  const downloadPromise = page.waitForEvent("download", { timeout: 300000 }).then(download => ({ download })).catch(error => ({ downloadError: error }));
   await page.locator("#exportBtn").click();
-  const download = await downloadPromise;
+  await page.waitForFunction(() => document.querySelector("#exportBtn").disabled, null, { timeout: 10000 });
+  const previewFramesAtExportStart = await page.evaluate(() => window.__visiblePreviewFrames || 0);
+  await page.waitForTimeout(800);
+  const previewFramesDuringExport = await page.evaluate(() => window.__visiblePreviewFrames || 0);
+  if (previewFramesDuringExport <= previewFramesAtExportStart) {
+    throw new Error("Visible Preview canvas stopped rendering during MP4 creation.");
+  }
+  await page.waitForFunction(() => {
+    const status = document.querySelector("#status");
+    return status && (status.textContent.includes("MP4 is ready") || status.textContent.startsWith("MP4 ERROR:"));
+  }, null, { timeout: 300000 });
+  const exportStatus = await page.locator("#status").innerText();
+  if (exportStatus.startsWith("MP4 ERROR:")) throw new Error("MP4 export failed before download: " + exportStatus);
+  const downloadResult = await downloadPromise;
+  if (downloadResult.downloadError) throw new Error("MP4 reported ready but browser download did not start: " + downloadResult.downloadError.message);
+  const download = downloadResult.download;
   const target = "/tmp/galaxy-browser-test.mp4";
   await download.saveAs(target);
   const bytes = await fs.readFile(target);

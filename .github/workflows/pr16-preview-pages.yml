@@ -1,0 +1,67 @@
+name: Deploy isolated PR16 Galaxy preview
+
+on:
+  push:
+    branches:
+      - feature/realistic-galaxy-foundation
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout stable main website
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: site
+
+      - name: Checkout PR16 realistic Galaxy source
+        uses: actions/checkout@v4
+        with:
+          ref: feature/realistic-galaxy-foundation
+          path: site/pr-16
+
+      - name: Prepare FFmpeg engine assets
+        run: |
+          mkdir -p site/assets site/pr-16/assets
+          BASE="https://raw.githubusercontent.com/philipasuncion6-tech/AUTUMN-TREE-LOVE-NOTE-STUDIO/main/assets"
+          curl -fL "$BASE/ffmpeg-core-esm.js" -o site/assets/ffmpeg-core-esm.js
+          curl -fL "$BASE/ffmpeg-core-esm.wasm" -o site/assets/ffmpeg-core-esm.wasm
+          curl -fL "$BASE/814.ffmpeg.js" -o site/assets/814.ffmpeg.js
+          cp site/assets/ffmpeg-core-esm.js site/pr-16/assets/
+          cp site/assets/ffmpeg-core-esm.wasm site/pr-16/assets/
+          cp site/assets/814.ffmpeg.js site/pr-16/assets/
+          test -s site/index.html
+          test -s site/pr-16/index.html
+          test -s site/pr-16/js/galaxy-studio.js
+          test -s site/assets/ffmpeg-core-esm.wasm
+          test -s site/pr-16/assets/ffmpeg-core-esm.wasm
+          printf '%s\\n' "PR16 realistic Galaxy preview source: ${{ github.sha }}" > site/pr-16/PREVIEW-BUILD.txt
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload stable main plus isolated PR16 preview
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+  deploy-preview:
+    needs: build-preview
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}pr-16/
+    steps:
+      - name: Deploy isolated PR16 preview
+        id: deployment
+        uses: actions/deploy-pages@v4
