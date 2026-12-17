@@ -48,11 +48,13 @@ try {
   }
   const galaxyTheme = page.locator("#galaxyTheme");
   if (await galaxyTheme.count() !== 1) throw new Error("Galaxy Theme selector is missing.");
-  for (const theme of ["ilocano", "japanese", "tagalog"]) {
-    await galaxyTheme.selectOption(theme);
-    if (await galaxyTheme.inputValue() !== theme) throw new Error("Galaxy Theme selector failed: " + theme);
+  if (!(await galaxyTheme.isDisabled())) throw new Error("Galaxy visual must remain fixed across all songs.");
+  if (await galaxyTheme.inputValue() !== "ilocano") throw new Error("Shared PR-17 Galaxy visual is not selected.");
+  for (const song of ["ilocano", "japanese", "tagalog"]) {
+    await page.locator("#builtInSong").selectOption(song);
+    if (await galaxyTheme.inputValue() !== "ilocano") throw new Error("Galaxy visual changed when selecting " + song);
   }
-  await galaxyTheme.selectOption("ilocano");
+  await page.locator("#builtInSong").selectOption("ilocano");
   const font = page.locator("#fontStyle");
   const animation = page.locator("#fontAnimation");
   if (!(await animation.isDisabled())) throw new Error("Animation selector should be disabled for Normal Font.");
