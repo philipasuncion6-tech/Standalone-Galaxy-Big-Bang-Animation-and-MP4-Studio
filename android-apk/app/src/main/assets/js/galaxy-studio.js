@@ -444,7 +444,7 @@
     const cx=W*.5,cy=H*.5,maxR=Math.min(W,H)*.46;
     c.save();
     c.translate(cx,cy);
-    c.rotate(Math.sin(seconds*.19)*.012);
+    c.rotate(seconds*.035+Math.sin(seconds*.19)*.012);
     const breathe=1+Math.sin(seconds*.43)*.018;
     c.scale(breathe,breathe);
     c.translate(-cx,-cy);
