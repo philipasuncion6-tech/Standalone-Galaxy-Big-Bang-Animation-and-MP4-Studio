@@ -383,8 +383,6 @@
     c.save();
     c.translate(cx,cy);
     c.rotate(seconds*.035+Math.sin(seconds*.19)*.012);
-    const breathe=1+Math.sin(seconds*.43)*.018;
-    c.scale(breathe,breathe);
     c.translate(-cx,-cy);
     c.drawImage(background,0,0,W,H);
 
