@@ -1165,21 +1165,38 @@
       c.restore();
     }
 
-    // Restrained deep-space detail: fixed star positions and gentle twinkle.
-    // The galaxy itself stays steady; no camera spin, zoom, drifting arms or particle storm.
-    const starCount = renderMode === "mobile" ? 42 : 58;
-    const starColors = galaxyDesignMotion[selectedGalaxyDesign].colors.concat(["#ffffff", "#d9e8ff"]);
+    // Fixed starfield with vivid, individually timed twinkles.
+    // Bright stars breathe from pinpoints into crisp four-ray flashes.
+    const starCount = renderMode === "mobile" ? 64 : 92;
+    const starColors = galaxyDesignMotion[selectedGalaxyDesign].colors.concat(["#ffffff", "#d9e8ff", "#ffe6b7"]);
     for (let i = 0; i < starCount; i++) {
       const seed = i * 91.73;
       const x = random(seed, 2) * W;
       const y = random(seed, 3) * H;
-      const pulse = 0.5 + 0.5 * Math.sin(seconds * (0.22 + random(seed, 4) * 0.34) + seed);
-      const radius = 0.45 + random(seed, 5) * 0.9;
-      c.globalAlpha = 0.28 + pulse * 0.42;
-      c.fillStyle = starColors[i % starColors.length];
+      const rate = 0.55 + random(seed, 4) * 1.15;
+      const wave = 0.5 + 0.5 * Math.sin(seconds * rate + seed * 1.7);
+      const flash = Math.pow(wave, 7);
+      const radius = 0.35 + random(seed, 5) * 0.8 + flash * 0.95;
+      const color = starColors[i % starColors.length];
+      c.save();
+      c.globalAlpha = 0.22 + wave * 0.38 + flash * 0.38;
+      c.fillStyle = color;
+      c.shadowColor = color;
+      c.shadowBlur = 1.5 + flash * 11;
       c.beginPath();
       c.arc(x, y, radius, 0, Math.PI * 2);
       c.fill();
+      if (i % 5 === 0) {
+        const ray = 2.2 + flash * (5 + random(seed, 6) * 5);
+        c.globalAlpha = 0.12 + flash * 0.78;
+        c.strokeStyle = color;
+        c.lineWidth = 0.45 + flash * 0.55;
+        c.beginPath();
+        c.moveTo(x - ray, y); c.lineTo(x + ray, y);
+        c.moveTo(x, y - ray); c.lineTo(x, y + ray);
+        c.stroke();
+      }
+      c.restore();
     }
     c.globalAlpha = 1;
 
