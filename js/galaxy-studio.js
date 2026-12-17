@@ -39,40 +39,58 @@
   let photoBackgroundImage = null;
   let photoBackgroundObjectUrl = null;
   // Galaxy 1 photo motion: rotate the complete luminous disk as one layer.
-  // A wide feathered circular matte keeps the far outer starfield stationary
-  // and hides the rectangular edges of the rotated source image.
+  // A mirrored edge-extended source prevents crop seams as the disk turns.
+  // A wide feathered matte keeps the far outer starfield stationary.
+  const rotatingGalaxySourceCanvas = document.createElement("canvas");
+  const rotatingGalaxySourceContext = rotatingGalaxySourceCanvas.getContext("2d");
   const rotatingGalaxyCanvas = document.createElement("canvas");
   const rotatingGalaxyContext = rotatingGalaxyCanvas.getContext("2d");
   let rotatingGalaxySize = "";
   function drawRotatingGalaxyPhoto(target, image, width, height, seconds) {
     const sizeKey = width + "x" + height;
     if (rotatingGalaxySize !== sizeKey) {
-      rotatingGalaxyCanvas.width = width;
-      rotatingGalaxyCanvas.height = height;
+      rotatingGalaxySourceCanvas.width = width * 3;
+      rotatingGalaxySourceCanvas.height = height * 3;
+      rotatingGalaxyCanvas.width = width * 3;
+      rotatingGalaxyCanvas.height = height * 3;
       rotatingGalaxySize = sizeKey;
+    }
+    // Mirror the still image around its edges so rotation never exposes a
+    // rectangular transparent seam. The central tile remains the exact photo.
+    rotatingGalaxySourceContext.clearRect(0, 0, width * 3, height * 3);
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 3; col++) {
+        rotatingGalaxySourceContext.save();
+        rotatingGalaxySourceContext.translate(col * width + (col % 2 ? width : 0),
+                                               row * height + (row % 2 ? height : 0));
+        rotatingGalaxySourceContext.scale(col % 2 ? -1 : 1, row % 2 ? -1 : 1);
+        rotatingGalaxySourceContext.drawImage(image, 0, 0, width, height);
+        rotatingGalaxySourceContext.restore();
+      }
     }
     const cx = width * 0.5;
     const cy = height * 0.44;
+    const pcx = width + cx;
+    const pcy = height + cy;
     const radius = Math.min(width, height) * 0.80;
-    rotatingGalaxyContext.clearRect(0, 0, width, height);
+    rotatingGalaxyContext.clearRect(0, 0, width * 3, height * 3);
     rotatingGalaxyContext.save();
-    rotatingGalaxyContext.translate(cx, cy);
-    // One steady direction; one full revolution every 36 seconds.
+    rotatingGalaxyContext.translate(pcx, pcy);
     rotatingGalaxyContext.rotate((seconds * Math.PI * 2) / 36);
-    rotatingGalaxyContext.translate(-cx, -cy);
-    rotatingGalaxyContext.drawImage(image, 0, 0, width, height);
+    rotatingGalaxyContext.translate(-pcx, -pcy);
+    rotatingGalaxyContext.drawImage(rotatingGalaxySourceCanvas, 0, 0);
     rotatingGalaxyContext.restore();
     rotatingGalaxyContext.save();
     rotatingGalaxyContext.globalCompositeOperation = "destination-in";
-    const matte = rotatingGalaxyContext.createRadialGradient(cx, cy, radius * 0.86, cx, cy, radius);
+    const matte = rotatingGalaxyContext.createRadialGradient(pcx, pcy, radius * 0.86, pcx, pcy, radius);
     matte.addColorStop(0, "rgba(255,255,255,1)");
     matte.addColorStop(0.72, "rgba(255,255,255,1)");
     matte.addColorStop(1, "rgba(255,255,255,0)");
     rotatingGalaxyContext.fillStyle = matte;
-    rotatingGalaxyContext.fillRect(0, 0, width, height);
+    rotatingGalaxyContext.fillRect(0, 0, width * 3, height * 3);
     rotatingGalaxyContext.restore();
     target.drawImage(image, 0, 0, width, height);
-    target.drawImage(rotatingGalaxyCanvas, 0, 0);
+    target.drawImage(rotatingGalaxyCanvas, width, height, width, height, 0, 0, width, height);
   }
 
   photoBackgroundInput.addEventListener("change", () => {
