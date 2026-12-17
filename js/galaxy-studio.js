@@ -1168,7 +1168,7 @@
     // Fixed starfield with vivid, individually timed twinkles.
     // Bright stars breathe from pinpoints into crisp four-ray flashes.
     const starCount = renderMode === "mobile" ? 64 : 92;
-    const starColors = galaxyDesignMotion[selectedGalaxyDesign].colors.concat(["#ffffff", "#d9e8ff", "#ffe6b7"]);
+    const starColors = ["#ffffff", "#8feaff", "#35bfff", "#a78bff", "#e8a4ff", "#ff75c8", "#ff4f9a", "#ffd166", "#fff0a6", "#8dffd8", "#a8ff6e", "#ff9b72", "#c7d7ff", "#f4f7ff"];
     for (let i = 0; i < starCount; i++) {
       const seed = i * 91.73;
       const x = random(seed, 2) * W;
