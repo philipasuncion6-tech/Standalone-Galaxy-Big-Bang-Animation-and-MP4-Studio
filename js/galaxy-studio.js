@@ -207,8 +207,8 @@
   }
   const builtInSongs = {
     ilocano: { name: "TOYANG · Ilocano Version", audio: "songs/Ilocano/song.mp3", lyrics: "songs/Ilocano/lyrics.lrc", design: "ilocano" },
-    japanese: { name: "TOYANG · Japanese Version", audio: "songs/Japanese/song.mp3", lyrics: "songs/Japanese/lyrics.lrc", design: "japanese" },
-    tagalog: { name: "TOYANG · Tagalog Version", audio: "songs/Tagalog/song.mp3", lyrics: "songs/Tagalog/lyrics.lrc", design: "tagalog" }
+    japanese: { name: "TOYANG · Japanese Version", audio: "songs/Japanese/song.mp3", lyrics: "songs/Japanese/lyrics.lrc", design: "ilocano" },
+    tagalog: { name: "TOYANG · Tagalog Version", audio: "songs/Tagalog/song.mp3", lyrics: "songs/Tagalog/lyrics.lrc", design: "ilocano" }
   };
   let builtInLoadToken = 0;
   builtInSongSelect.addEventListener("change", async () => {
@@ -352,13 +352,10 @@
   };
 
   if (galaxyThemeSelect) {
-    galaxyThemeSelect.value = selectedGalaxyDesign;
-    galaxyThemeSelect.addEventListener("change", () => {
-      const next = galaxyThemeSelect.value;
-      if (!galaxyDesignMotion[next]) return;
-      selectedGalaxyDesign = next;
-      builtInSongMeta.textContent = "Galaxy " + (next === "ilocano" ? "1" : next === "japanese" ? "2" : "3") + " selected · " + next.toUpperCase() + " visual theme.";
-    });
+    selectedGalaxyDesign = "ilocano";
+    galaxyThemeSelect.value = "ilocano";
+    galaxyThemeSelect.disabled = true;
+    galaxyThemeSelect.setAttribute("aria-label", "One shared Galaxy design for all songs");
   }
 
   function random(seed, n) {
