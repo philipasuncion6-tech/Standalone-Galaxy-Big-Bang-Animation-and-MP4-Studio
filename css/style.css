@@ -69,3 +69,7 @@ select:disabled{opacity:.48;cursor:not-allowed}
 #lyricsAnimation{margin-bottom:4px}
 #karaokeStatus{min-height:18px;margin-bottom:0}
 @media(min-width:650px){.karaoke-panel{padding:26px}}
+
+
+.background-panel{border:1px solid #d39b5c66;background:linear-gradient(145deg,#241b27f2,#11152aeb);border-radius:22px;padding:20px;margin:0 0 18px;box-shadow:0 18px 55px #0005}
+.background-panel h2{margin-bottom:10px}.background-panel>p{color:#d7c6b7;font-size:12px;line-height:1.6}.background-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.background-actions>*{flex:1;min-width:170px;text-align:center}.file-picker-button{display:inline-flex;align-items:center;justify-content:center;border:1px solid #bd9568;background:#382b2a;color:#fff0dc;border-radius:30px;padding:10px 18px;font-size:13px;cursor:pointer;margin:0}#backgroundVideoName{margin-top:10px;color:#f0c99a}#backgroundVideoStatus{min-height:18px;margin-bottom:0}@media(min-width:650px){.background-panel{padding:26px}}
