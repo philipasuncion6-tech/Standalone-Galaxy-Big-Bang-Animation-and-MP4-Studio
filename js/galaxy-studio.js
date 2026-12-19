@@ -10,6 +10,7 @@
   const DEFAULT_BACKGROUND_URL = "assets/AUTUMN_TREE_LOVE_NOTES_Toyang_5_Realistic_Leaves.mp4";
   let backgroundObjectUrl = null;
   let backgroundMode = "default";
+  let backgroundVideoFailed = false;
   const ctx = canvas.getContext("2d");
   const pauseBtn = document.getElementById("pauseBtn");
   const resumeBtn = document.getElementById("resumeBtn");
@@ -45,10 +46,12 @@
     backgroundVideo.play().catch(() => { backgroundVideoStatus.textContent = "Tap Resume or interact with the preview to start the muted video."; });
   });
   backgroundVideo.addEventListener("error", () => {
+    backgroundVideoFailed = true;
     backgroundVideoStatus.textContent = backgroundMode === "default" ? "Built-in MP4 asset is missing; Galaxy remains usable. Add the default MP4 to assets/." : "Could not read this MP4. Choose another video.";
   });
   function setBackgroundVideoSource(src, label, mode) {
     backgroundMode = mode;
+    backgroundVideoFailed = false;
     backgroundVideo.pause();
     backgroundVideo.src = src;
     backgroundVideo.load();
@@ -678,16 +681,21 @@
       lastLyricIndex = -1;
       lyricChangeAt = 0;
       status.textContent="Preparing your "+(mobile?"720p mobile":"1080p")+" Galaxy video...";
-      if (backgroundVideo.readyState < 2) {
-        await new Promise((resolve, reject) => {
+      if (backgroundVideo.readyState < 2 && !backgroundVideoFailed) {
+        await new Promise(resolve => {
           const ready = () => { cleanup(); resolve(); };
-          const failed = () => { cleanup(); reject(new Error("The selected background MP4 could not be loaded. Use the built-in default or choose another MP4.")); };
+          const failed = () => { backgroundVideoFailed = true; cleanup(); resolve(); };
           const cleanup = () => { backgroundVideo.removeEventListener("loadeddata", ready); backgroundVideo.removeEventListener("error", failed); };
           backgroundVideo.addEventListener("loadeddata", ready, {once:true});
           backgroundVideo.addEventListener("error", failed, {once:true});
         });
       }
-      await backgroundVideo.play();
+      if (!backgroundVideoFailed && backgroundVideo.readyState >= 2) {
+        try { await backgroundVideo.play(); }
+        catch (videoError) { backgroundVideoStatus.textContent = "Background playback unavailable; exporting Galaxy without the video background."; }
+      } else {
+        backgroundVideoStatus.textContent = "No background MP4 loaded; exporting with the original Galaxy background.";
+      }
       if (selectedFontStyle === "graffiti") {
         await ensureGraffitiFont();
         if (document.fonts) await document.fonts.ready;
