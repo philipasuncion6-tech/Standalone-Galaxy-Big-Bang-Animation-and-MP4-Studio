@@ -2,6 +2,15 @@
   "use strict";
 
   const canvas = document.getElementById("galaxyCanvas");
+  const backgroundVideo = document.getElementById("backgroundVideo");
+  const backgroundVideoFile = document.getElementById("backgroundVideoFile");
+  const backgroundVideoName = document.getElementById("backgroundVideoName");
+  const backgroundVideoStatus = document.getElementById("backgroundVideoStatus");
+  const useDefaultBackground = document.getElementById("useDefaultBackground");
+  const DEFAULT_BACKGROUND_URL = "assets/AUTUMN_TREE_LOVE_NOTES_Toyang_5_Realistic_Leaves.mp4";
+  let backgroundObjectUrl = null;
+  let backgroundMode = "default";
+  let backgroundVideoFailed = false;
   const ctx = canvas.getContext("2d");
   const pauseBtn = document.getElementById("pauseBtn");
   const resumeBtn = document.getElementById("resumeBtn");
@@ -28,6 +37,40 @@
   const lyricsColorValue = document.getElementById("lyricsColorValue");
   const lyricsAnimationInput = document.getElementById("lyricsAnimation");
   let lyricEntries = [];
+  backgroundVideo.muted = true;
+  backgroundVideo.loop = true;
+  backgroundVideo.playsInline = true;
+  backgroundVideo.src = DEFAULT_BACKGROUND_URL;
+  backgroundVideo.addEventListener("loadeddata", () => {
+    backgroundVideoStatus.textContent = "Autumn Tree Love Notes MP4 loaded · looping silently behind Galaxy.";
+    backgroundVideo.play().catch(() => { backgroundVideoStatus.textContent = "Tap Resume or interact with the preview to start the muted video."; });
+  });
+  backgroundVideo.addEventListener("error", () => {
+    backgroundVideoFailed = true;
+    backgroundVideoStatus.textContent = backgroundMode === "default" ? "Built-in MP4 asset is missing; Galaxy remains usable. Add the default MP4 to assets/." : "Could not read this MP4. Choose another video.";
+  });
+  function setBackgroundVideoSource(src, label, mode) {
+    backgroundMode = mode;
+    backgroundVideoFailed = false;
+    backgroundVideo.pause();
+    backgroundVideo.src = src;
+    backgroundVideo.load();
+    backgroundVideoName.textContent = label;
+    backgroundVideoStatus.textContent = "Loading background video…";
+  }
+  backgroundVideoFile.addEventListener("change", () => {
+    const file = backgroundVideoFile.files && backgroundVideoFile.files[0];
+    if (!file) return;
+    if (file.type && file.type !== "video/mp4") { backgroundVideoStatus.textContent = "Please choose an MP4 video file."; return; }
+    if (backgroundObjectUrl) URL.revokeObjectURL(backgroundObjectUrl);
+    backgroundObjectUrl = URL.createObjectURL(file);
+    setBackgroundVideoSource(backgroundObjectUrl, "Selected: " + file.name, "custom");
+  });
+  useDefaultBackground.addEventListener("click", () => {
+    if (backgroundObjectUrl) { URL.revokeObjectURL(backgroundObjectUrl); backgroundObjectUrl = null; }
+    backgroundVideoFile.value = "";
+    setBackgroundVideoSource(DEFAULT_BACKGROUND_URL, "Default: Autumn Tree Love Notes · Toyang", "default");
+  });
   let audioObjectUrl = null;
   let audioContext = null, audioSource = null, audioAnalyser = null, audioDestination = null, audioFrequencyData = null;
   let lastLyricIndex = -1, lyricChangeAt = 0;
@@ -375,10 +418,20 @@
     c.restore();
   }
 
+  function drawVideoCover(c, video) {
+    if (!video || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return false;
+    const scale = Math.max(W / video.videoWidth, H / video.videoHeight);
+    const width = video.videoWidth * scale, height = video.videoHeight * scale;
+    c.drawImage(video, (W - width) / 2, (H - height) / 2, width, height);
+    return true;
+  }
+
   function drawGalaxy(target, seconds, recipient, caption, message, fontStyle = "normal", fontAnimation = "none", captionColor = "#fff4d6", renderMode = "full", audioTime = 0, lyricsColor = "#8eeaff", animationStyle = "slide", frequencyData = null, lyricsData = lyricEntries) {
     const c=target;
     c.clearRect(0,0,W,H);
     c.fillStyle="#050817"; c.fillRect(0,0,W,H);
+    const hasVideoBackground = drawVideoCover(c, backgroundVideo);
+    if (hasVideoBackground) { c.save(); c.globalAlpha = .20; c.drawImage(background,0,0,W,H); c.restore(); }
     const cx=W*.5,cy=H*.5,maxR=Math.min(W,H)*.46;
     c.save();
     c.translate(cx,cy);
@@ -386,7 +439,7 @@
     const breathe=1+Math.sin(seconds*.43)*.018;
     c.scale(breathe,breathe);
     c.translate(-cx,-cy);
-    c.drawImage(background,0,0,W,H);
+    if (!hasVideoBackground) c.drawImage(background,0,0,W,H);
 
     const particleColors=["#ffffff","#c9f4ff","#e8d4ff","#ffe3b4","#9fffea","#ffc0e8","#c4c7ff"];
     const spiralCount = renderMode === "mobile" ? 250 : 390;
@@ -628,6 +681,21 @@
       lastLyricIndex = -1;
       lyricChangeAt = 0;
       status.textContent="Preparing your "+(mobile?"720p mobile":"1080p")+" Galaxy video...";
+      if (backgroundVideo.readyState < 2 && !backgroundVideoFailed) {
+        await new Promise(resolve => {
+          const ready = () => { cleanup(); resolve(); };
+          const failed = () => { backgroundVideoFailed = true; cleanup(); resolve(); };
+          const cleanup = () => { backgroundVideo.removeEventListener("loadeddata", ready); backgroundVideo.removeEventListener("error", failed); };
+          backgroundVideo.addEventListener("loadeddata", ready, {once:true});
+          backgroundVideo.addEventListener("error", failed, {once:true});
+        });
+      }
+      if (!backgroundVideoFailed && backgroundVideo.readyState >= 2) {
+        try { await backgroundVideo.play(); }
+        catch (videoError) { backgroundVideoStatus.textContent = "Background playback unavailable; exporting Galaxy without the video background."; }
+      } else {
+        backgroundVideoStatus.textContent = "No background MP4 loaded; exporting with the original Galaxy background.";
+      }
       if (selectedFontStyle === "graffiti") {
         await ensureGraffitiFont();
         if (document.fonts) await document.fonts.ready;
