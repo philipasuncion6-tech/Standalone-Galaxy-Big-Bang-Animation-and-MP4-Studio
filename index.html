@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#070817">
   <meta name="description" content="Create a living galaxy animation and export a personal cosmic memory as MP4.">
   <title>Galaxy Big Bang Animation & MP4 Studio</title>
-  <link rel="stylesheet" href="css/style.css?v=6">
+  <link rel="stylesheet" href="css/style.css?v=7">
   <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/umd/index.js"></script>
 </head>
@@ -35,6 +35,20 @@
         <button class="secondary-button" id="pauseBtn" type="button">Pause Animation</button>
         <button class="secondary-button" id="resumeBtn" type="button" hidden>Resume Animation</button>
       </div>
+    </section>
+
+    <section class="background-panel">
+      <span class="eyebrow">VIDEO BACKGROUND</span>
+      <h2>MP4 Background Picker</h2>
+      <p class="helper">Use the built-in Autumn Tree Love Notes background or choose your own MP4 from your phone. The video loops silently behind the Galaxy animation.</p>
+      <div class="background-actions">
+        <button class="secondary-button" id="useDefaultBackground" type="button">Use Built-in Default</button>
+        <label class="file-picker-button" for="backgroundVideoFile">Choose MP4 from Phone</label>
+      </div>
+      <input id="backgroundVideoFile" type="file" accept="video/mp4,.mp4" hidden>
+      <div class="audio-file-meta" id="backgroundVideoName">Default: Autumn Tree Love Notes · Toyang</div>
+      <p class="helper" id="backgroundVideoStatus" role="status" aria-live="polite">Loading built-in background…</p>
+      <video id="backgroundVideo" muted loop playsinline preload="auto" hidden></video>
     </section>
 
     <section class="karaoke-panel">
@@ -116,6 +130,6 @@
 
     <footer>Created with imagination by <strong>Asuncion</strong></footer>
   </main>
-  <script src="js/galaxy-studio.js?v=6"></script>
+  <script src="js/galaxy-studio.js?v=7"></script>
 </body>
 </html>
