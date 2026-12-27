@@ -235,6 +235,60 @@ def draw_comet(layer, x, y, t, color, phase):
         d.ellipse((xx-3,yy-3,xx+3,yy+3),fill=color+(a,))
     d.ellipse((x0-7,y0-7,x0+7,y0+7),fill=(255,245,210,255))
 
+
+def synthesize_firework_audio(path):
+    """Create synchronized cinematic firework SFX: rising whistles, deep booms and sparkling crackles."""
+    import wave
+    from array import array
+    import sys
+    sr = 44100
+    n = sr * SECONDS
+    mix = [0.0] * n
+    events = [(cx, start, col) for cx, cy, rad, start, col in [
+      (105,270,115,1.1,(255,75,95)),(590,300,120,1.7,(80,170,255)),
+      (350,190,92,2.6,(255,190,65)),(190,480,105,4.1,(185,100,255)),
+      (550,520,125,5.0,(70,230,200)),(360,300,130,6.4,(255,115,65)),
+      (95,620,100,8.0,(255,205,75)),(620,650,115,8.4,(120,160,255)),
+      (360,245,190,10.7,(255,190,75)),(170,430,130,11.3,(255,80,135)),
+      (545,430,135,11.6,(80,210,255)),(360,330,245,12.5,(255,215,105)),
+      (120,560,145,13.0,(190,115,255)),(600,560,150,13.0,(100,235,205))]]
+    rng = random.Random(20271227)
+    for x, start, col in events:
+        begin = max(0, int((start-.48)*sr))
+        finish = min(n, int((start+1.75)*sr))
+        pan = .72 + .28*(x/W)
+        for i in range(begin, finish):
+            rel = i/sr - start
+            v = 0.0
+            # Short ascending launch whistle just before each aerial burst.
+            if -.48 <= rel < 0:
+                u = (rel+.48)/.48
+                env = math.sin(math.pi*u)**1.3
+                freq = 430 + 950*u
+                v += .075*env*math.sin(2*math.pi*freq*rel)
+            if rel >= 0:
+                # Deep, rounded report with a short sub-bass tail.
+                boom_env = math.exp(-rel*4.2)
+                v += .42*boom_env*math.sin(2*math.pi*(58+8*math.exp(-rel*5))*rel)
+                v += .18*math.exp(-rel*7.0)*math.sin(2*math.pi*112*rel)
+                # Broadband explosive rush and glittering crackle.
+                noise_env = math.exp(-rel*2.7) * min(1.0, rel*22)
+                v += .19*noise_env*rng.uniform(-1,1)
+                # Small random spark pops continue after the main burst.
+                if rng.random() < .012*math.exp(-rel*1.1):
+                    v += rng.choice((-1,1))*rng.uniform(.12,.34)*math.exp(-rel*.7)
+            mix[i] += v * (0.88 if x < W/2 else 1.0)
+    peak = max(0.001, max(abs(v) for v in mix))
+    samples = array('h', (int(max(-1,min(1,v/peak*.88))*32767) for v in mix))
+    if sys.byteorder != "little":
+        samples.byteswap()
+    with wave.open(path, "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(sr)
+        wav.writeframes(samples.tobytes())
+    print("Created synchronized fireworks sound effects: " + path, flush=True)
+
 def main():
     os.makedirs(FRAME_DIR,exist_ok=True)
     base=make_background()
@@ -318,6 +372,14 @@ def main():
          "-r",str(FPS),"-movflags","+faststart",OUT]
     print("Encoding MP4...",flush=True)
     subprocess.run(cmd,check=True)
-    print("Done: "+os.path.abspath(OUT),flush=True)
+    audio_path = "fireworks_sfx.wav"
+    mux_path = "Asuncion_Family_Happy_New_Year_2027_with_audio.mp4"
+    synthesize_firework_audio(audio_path)
+    subprocess.run(["ffmpeg","-y","-i",OUT,"-i",audio_path,
+                    "-map","0:v:0","-map","1:a:0","-c:v","copy",
+                    "-c:a","aac","-b:a","192k","-shortest",
+                    "-movflags","+faststart",mux_path],check=True)
+    os.replace(mux_path, OUT)
+    print("Done with synchronized fireworks audio: "+os.path.abspath(OUT),flush=True)
 
 if __name__=="__main__": main()
