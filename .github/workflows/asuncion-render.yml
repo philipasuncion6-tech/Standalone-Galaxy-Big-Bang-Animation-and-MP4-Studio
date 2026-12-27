@@ -28,6 +28,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
           python -m pip install --upgrade pip pillow
+      - name: Install calligraphy font
+        working-directory: Asuncion-New-Year-2027
+        run: |
+          mkdir -p fonts
+          curl -fL --retry 3 https://raw.githubusercontent.com/google/fonts/main/ofl/greatvibes/GreatVibes-Regular.ttf -o fonts/GreatVibes-Regular.ttf
       - name: Render MP4
         working-directory: Asuncion-New-Year-2027
         run: python render.py
