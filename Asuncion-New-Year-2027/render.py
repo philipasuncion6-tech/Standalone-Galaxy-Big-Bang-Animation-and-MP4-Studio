@@ -129,12 +129,30 @@ def animated_caption(im, text, font, y, t, color=(255,225,165), stroke=1, scale=
     im.alpha_composite(outline, (x0,y0))
 
 def make_background():
+    """Deep luminous electric-blue New Year backdrop with cyan atmospheric glow."""
     im = Image.new("RGB",(W,H))
     px = im.load()
+    cx, cy = W*0.5, H*0.43
+    maxr = math.sqrt(cx*cx + (H*0.72)**2)
     for y in range(H):
-        t=y/H
-        c=(int(3+5*t),int(5+9*t),int(25+30*t))
-        for x in range(W): px[x,y]=c
+        for x in range(W):
+            # Layered midnight-to-electric-blue gradient with a broad radiant center.
+            r = math.sqrt((x-cx)**2 + (y-cy)**2) / maxr
+            glow = max(0.0, 1.0-r)
+            horizon = max(0.0, 1.0-abs(y-H*.48)/(H*.72))
+            wave = .5 + .5*math.sin(x*.012 + y*.004)
+            blue = int(28 + 72*glow + 28*horizon + 10*wave)
+            green = int(7 + 24*glow + 10*horizon)
+            red = int(2 + 9*glow)
+            px[x,y] = (min(28,red), min(75,green), min(150,blue))
+    # Broad cyan-blue light bloom, softened so captions remain crisp.
+    bloom = Image.new("RGBA",(W,H),(0,0,0,0))
+    bd = ImageDraw.Draw(bloom)
+    for radius, alpha in [(330,18),(250,20),(165,18)]:
+        bd.ellipse((W//2-radius,430-radius,W//2+radius,430+radius),
+                   fill=(25,135,255,alpha))
+    bloom = bloom.filter(ImageFilter.GaussianBlur(70))
+    im = Image.alpha_composite(im.convert("RGBA"),bloom).convert("RGB")
     d=ImageDraw.Draw(im)
     # Fine stars and a subtle Milky Way arc.
     for _ in range(260):
