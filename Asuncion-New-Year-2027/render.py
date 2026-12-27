@@ -217,7 +217,8 @@ def main():
         d.polygon([(76,625),(644,625),(680,685),(644,745),(76,745),(40,685)],
                   fill=(115,8,28,245),outline=(255,205,95,255),width=4)
         d.line((85,635,635,635),fill=(255,225,145,170),width=2)
-        animated_calligraphy(im, "Asuncion", script, 620, t)\n        d=ImageDraw.Draw(im)\n        centered(d,704,"F A M I L Y",family,(255,235,190),1,(75,25,5))
+        animated_calligraphy(im, "Asuncion", script, 620, t)
+        d=ImageDraw.Draw(im)\n        centered(d,704,"F A M I L Y",family,(255,235,190),1,(75,25,5))
         centered(d,795,"May our home be filled with",msg,(255,225,165))
         centered(d,838,"love, peace, good health,",msg,(255,245,225))
         centered(d,881,"and countless blessings in 2027.",msg,(255,225,165))
