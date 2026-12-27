@@ -186,41 +186,54 @@ def glow_dot(layer, x, y, radius, color, alpha=255):
     d.ellipse((x-radius,y-radius,x+radius,y+radius),fill=c)
 
 def firework(layer, cx, cy, radius, age, color, seed):
-    """Layered spherical firework with glowing comet trails, gravity and glitter."""
-    if age<0 or age>2.15: return
-    rng=random.Random(seed)
-    d=ImageDraw.Draw(layer)
-    fade=max(0.0,min(1.0,(2.15-age)/0.78))
-    if age<.22:
-        flash=int(185*(1-age/.22))
-        d.ellipse((cx-10,cy-10,cx+10,cy+10),fill=(255,250,225,flash))
-    progress=min(1.0,age/.92)
-    count=92
+    """Rich aerial shell: hot flash, dense radial comets, willow tails and glitter falloff."""
+    if age < 0 or age > 2.8:
+        return
+    rng = random.Random(seed)
+    d = ImageDraw.Draw(layer)
+    fade = max(0.0, min(1.0, (2.8-age)/1.05))
+    if age < .16:
+        flash = int(220*(1-age/.16))
+        d.ellipse((cx-18,cy-18,cx+18,cy+18), fill=(255,250,225,flash))
+        d.ellipse((cx-34,cy-34,cx+34,cy+34), outline=(255,235,185,int(flash*.45)), width=3)
+    # Dense outer shell with individually varied comet speeds and curved gravity trails.
+    count = 148
+    progress = min(1.0, age/.72)
     for i in range(count):
-        ang=2*math.pi*i/count+rng.uniform(-.045,.045)
-        speed=radius*rng.uniform(.72,1.12)
-        px=cx+math.cos(ang)*speed*progress
-        py=cy+math.sin(ang)*speed*progress+34*age*age
-        tail=max(.08,1.0-age/2.15)
-        tx=px-math.cos(ang)*speed*.12*tail
-        ty=py-math.sin(ang)*speed*.12*tail-5*tail
-        core=tuple(max(0,min(255,int(v*fade))) for v in color)
-        alpha=int(235*fade)
-        d.line((tx,ty,px,py),fill=core+(alpha,),width=2 if i%5 else 3)
-        rr=1 if i%4 else 2
-        d.ellipse((px-rr-2,py-rr-2,px+rr+2,py+rr+2),fill=core+(int(55*fade),))
-        d.ellipse((px-rr,py-rr,px+rr,py+rr),fill=(255,int(225+25*fade),int(165+70*fade),alpha))
-        if i%3==0 and age>.45:
-            gy=py+8+age*10
-            gx=px+math.sin(i*2.1)*5
-            d.line((px,py,gx,gy),fill=core+(int(125*fade),),width=1)
-            d.ellipse((gx-1,gy-1,gx+1,gy+1),fill=(255,235,190,int(190*fade)))
-    halo=Image.new("RGBA",layer.size,(0,0,0,0))
-    hd=ImageDraw.Draw(halo)
-    hr=max(3,int(radius*.18*progress))
-    hd.ellipse((cx-hr,cy-hr,cx+hr,cy+hr),fill=tuple(color)+(int(70*fade),))
-    halo=halo.filter(ImageFilter.GaussianBlur(18))
-    layer.alpha_composite(halo)
+        ang = 2*math.pi*i/count + rng.uniform(-.035,.035)
+        speed = radius*rng.uniform(.64,1.12)
+        drift = rng.uniform(-10,10)
+        px = cx + math.cos(ang)*speed*progress + drift*age
+        py = cy + math.sin(ang)*speed*progress + 46*age*age
+        tail = max(.04, 1.0-age/2.8)
+        tx = px-math.cos(ang)*speed*.19*tail
+        ty = py-math.sin(ang)*speed*.19*tail-8*tail
+        alpha = int(245*fade)
+        core = tuple(max(0,min(255,int(v*fade))) for v in color)
+        d.line((tx,ty,px,py), fill=core+(alpha,), width=2 if i%4 else 3)
+        rr = 1 if i%3 else 2
+        d.ellipse((px-rr-2,py-rr-2,px+rr+2,py+rr+2), fill=core+(int(65*fade),))
+        d.ellipse((px-rr,py-rr,px+rr,py+rr), fill=(255, min(255,int(232*fade+20)), min(255,int(175*fade+70)), alpha))
+        # Fine willow sparks peel away and fall under gravity.
+        if i%2 == 0 and age > .28:
+            gx = px + math.sin(i*1.73+age*2)* (5+age*4)
+            gy = py + 9 + age*13
+            d.line((px,py,gx,gy), fill=core+(int(145*fade),), width=1)
+            d.ellipse((gx-1,gy-1,gx+1,gy+1), fill=(255,238,195,int(210*fade)))
+    # Secondary inner ring gives the burst depth instead of a flat star shape.
+    if age < 1.45:
+        inner_fade = int(190*max(0,(1.45-age)/1.0))
+        for i in range(38):
+            ang = 2*math.pi*i/38 + .06
+            rr = radius*.43*min(1,age/.55)
+            px = cx+math.cos(ang)*rr
+            py = cy+math.sin(ang)*rr+24*age*age
+            d.ellipse((px-2,py-2,px+2,py+2), fill=(255,245,215,inner_fade))
+    halo = Image.new("RGBA", layer.size, (0,0,0,0))
+    hd = ImageDraw.Draw(halo)
+    hr = max(4,int(radius*.23*progress))
+    hd.ellipse((cx-hr,cy-hr,cx+hr,cy+hr), fill=tuple(color)+(int(85*fade),))
+    layer.alpha_composite(halo.filter(ImageFilter.GaussianBlur(22)))
 
 def draw_comet(layer, x, y, t, color, phase):
     d=ImageDraw.Draw(layer)
@@ -355,12 +368,12 @@ def main():
         d.line((360,515,360+23*math.cos(a+1.1),515+23*math.sin(a+1.1)),fill=(100,245,220,255),width=2)
         d.ellipse((355,510,365,520),fill=(255,230,135,255),outline=(255,255,255,255))
         # No maroon plaque: Asuncion calligraphy floats directly over the blue scene.
-        animated_calligraphy(im, "Asuncion", script, 620, t)
+        animated_calligraphy(im, "Asuncion", script, 610, t)
         d=ImageDraw.Draw(im)
-        animated_caption(im,"F A M I L Y",family,704,t,(255,235,190),1,1.0)
-        animated_caption(im,"May our home be filled with",msg,795,t,(255,225,165),1,.8)
-        animated_caption(im,"love, peace, good health,",msg,838,t,(255,245,225),1,.8)
-        animated_caption(im,"and countless blessings in 2027.",msg,881,t,(255,225,165),1,.8)
+        animated_caption(im,"F A M I L Y",family,748,t,(255,235,190),1,1.0)
+        animated_caption(im,"May our home be filled with",msg,815,t,(255,225,165),1,.8)
+        animated_caption(im,"love, peace, good health,",msg,855,t,(255,245,225),1,.8)
+        animated_caption(im,"and countless blessings in 2027.",msg,895,t,(255,225,165),1,.8)
         # Footer ornament.
         d.line((90,1125,630,1125),fill=(150,105,42,220),width=2)
         animated_caption(im,"LOVE  •  JOY  •  TOGETHERNESS",small,1150,t,(240,205,125),1,.7)
