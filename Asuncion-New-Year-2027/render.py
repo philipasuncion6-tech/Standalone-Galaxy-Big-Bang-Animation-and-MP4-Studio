@@ -146,11 +146,11 @@ def family_credit_slide(im, t, header_font, name_font):
     local = elapsed - index * duration
     fade = max(0.0, min(1.0, local / 0.42, (duration-local) / 0.42))
     layer = Image.new("RGBA", (W,H), (0,0,0,0))
-    animated_calligraphy(layer, "FONTILAR FAMILY", header_font, 800, t)
+    animated_calligraphy(layer, "FONTILAR FAMILY", header_font, 790, t)
     first, second = slides[index]
-    animated_calligraphy(layer, first, name_font, 875, t + index*0.17)
+    animated_calligraphy(layer, first, name_font, 850, t + index*0.17)
     if second:
-        animated_calligraphy(layer, second, name_font, 935, t + index*0.17 + 0.25)
+        animated_calligraphy(layer, second, name_font, 900, t + index*0.17 + 0.25)
     alpha = layer.getchannel("A").point(lambda p: int(p*fade))
     layer.putalpha(alpha)
     im.alpha_composite(layer)
@@ -343,7 +343,7 @@ def main():
       (545,430,135,11.6,(80,210,255)),(360,330,245,12.5,(255,215,105)),
       (120,560,145,13.0,(190,115,255)),(600,560,150,13.0,(100,235,205))]
     title=loadfont(56,True); year=loadfont(150,True)
-    family=loadfont(30,True); script=calligraphy_font(112); credit_header=calligraphy_font(66); credit_name=calligraphy_font(48); small=loadfont(19)
+    family=loadfont(30,True); script=calligraphy_font(112); credit_header=calligraphy_font(42); credit_name=calligraphy_font(32); small=loadfont(19)
     for frame in range(TOTAL):
         t=frame/FPS
         # RGBA overlay keeps every effect pre-rendered into the frame.
