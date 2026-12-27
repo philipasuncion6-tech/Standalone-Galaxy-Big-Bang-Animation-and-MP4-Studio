@@ -163,15 +163,15 @@ def make_background():
         x=random.randrange(40,680); y=int(390+110*math.sin(x/105))+random.randrange(-90,90)
         d.ellipse((x,y,x+2,y+2),fill=(65,80,130))
     # Colorful layered skyline: illuminated glass towers, neon crowns and varied windows.
-    d.rectangle((0,920,W,1030),fill=(5,13,38))
+    # No opaque horizontal ground band: let the electric-blue gradient continue behind the skyline.
     tower_palette=[(10,42,88),(12,58,105),(20,36,78),(24,52,92),(18,66,92),(35,42,95)]
     window_palette=[(255,205,90),(75,220,255),(255,115,155),(145,125,255),(105,245,190)]
     for idx,x in enumerate(range(-5,W,19)):
-        h=random.randint(42,132); w=random.randint(11,18); top=920-h
+        h=random.randint(62,105); w=random.randint(11,18); baseline=1060; top=baseline-h
         body=random.choice(tower_palette)
-        d.rectangle((x,top,x+w,920),fill=body,outline=(35,105,155))
+        d.rectangle((x,top,x+w,baseline),fill=body,outline=(35,105,155))
         d.line((x+2,top+3,x+w-2,top+3),fill=random.choice(window_palette),width=2)
-        for wy in range(top+12,910,15):
+        for wy in range(top+12,baseline-10,15):
             for wx in range(x+3,x+w-2,6):
                 if random.random()<.76:
                     d.rectangle((wx,wy,wx+2,wy+5),fill=random.choice(window_palette))
