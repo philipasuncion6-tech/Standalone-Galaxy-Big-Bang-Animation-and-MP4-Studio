@@ -81,7 +81,7 @@ def animated_calligraphy(im, text, font, y, t):
     final_mask = ImageChops.multiply(mask, reveal)
     grad.putalpha(final_mask)
     im.alpha_composite(grad, (x0, y0))
-    # Fine warm edge keeps the calligraphy crisp over the red banner.
+    # Fine warm edge keeps the calligraphy crisp over the luminous blue scene.
     edge = mask.filter(ImageFilter.MaxFilter(5))
     edge = ImageChops.subtract(edge, mask).point(lambda p: int(p*0.7))
     edge_layer = Image.new("RGBA", mask.size, (255,225,155,0))
@@ -162,14 +162,22 @@ def make_background():
     for i in range(85):
         x=random.randrange(40,680); y=int(390+110*math.sin(x/105))+random.randrange(-90,90)
         d.ellipse((x,y,x+2,y+2),fill=(65,80,130))
-    # Layered distant skyline.
-    d.rectangle((0,920,W,1030),fill=(3,6,17))
-    for x in range(-5,W,19):
-        h=random.randint(35,125)
-        d.rectangle((x,920-h,x+random.randint(9,17),920),fill=(6,11,27))
-        for wy in range(930-h,910,17):
-            if random.random()<.52:
-                d.rectangle((x+4,wy,x+7,wy+5),fill=(random.randrange(90,150),random.randrange(75,115),45))
+    # Colorful layered skyline: illuminated glass towers, neon crowns and varied windows.
+    d.rectangle((0,920,W,1030),fill=(5,13,38))
+    tower_palette=[(10,42,88),(12,58,105),(20,36,78),(24,52,92),(18,66,92),(35,42,95)]
+    window_palette=[(255,205,90),(75,220,255),(255,115,155),(145,125,255),(105,245,190)]
+    for idx,x in enumerate(range(-5,W,19)):
+        h=random.randint(42,132); w=random.randint(11,18); top=920-h
+        body=random.choice(tower_palette)
+        d.rectangle((x,top,x+w,920),fill=body,outline=(35,105,155))
+        d.line((x+2,top+3,x+w-2,top+3),fill=random.choice(window_palette),width=2)
+        for wy in range(top+12,910,15):
+            for wx in range(x+3,x+w-2,6):
+                if random.random()<.76:
+                    d.rectangle((wx,wy,wx+2,wy+5),fill=random.choice(window_palette))
+        if idx%4==0:
+            d.line((x+w//2,top-12,x+w//2,top),fill=(80,220,255),width=2)
+            d.ellipse((x+w//2-2,top-15,x+w//2+2,top-11),fill=(120,235,255))
     return im
 
 def glow_dot(layer, x, y, radius, color, alpha=255):
@@ -178,30 +186,41 @@ def glow_dot(layer, x, y, radius, color, alpha=255):
     d.ellipse((x-radius,y-radius,x+radius,y+radius),fill=c)
 
 def firework(layer, cx, cy, radius, age, color, seed):
-    if age<0 or age>1.35: return
-    # Fast ignition, expanding spokes, then sparkling falloff.
-    progress=min(1,age/0.82)
-    fade=max(0,min(1,(1.35-age)/0.48))
+    """Layered spherical firework with glowing comet trails, gravity and glitter."""
+    if age<0 or age>2.15: return
     rng=random.Random(seed)
     d=ImageDraw.Draw(layer)
-    count=68
+    fade=max(0.0,min(1.0,(2.15-age)/0.78))
+    if age<.22:
+        flash=int(185*(1-age/.22))
+        d.ellipse((cx-10,cy-10,cx+10,cy+10),fill=(255,250,225,flash))
+    progress=min(1.0,age/.92)
+    count=92
     for i in range(count):
-        a=2*math.pi*i/count+rng.uniform(-.035,.035)
-        reach=radius*progress*rng.uniform(.70,1.10)
-        sx=cx+math.cos(a)*reach*.12
-        sy=cy+math.sin(a)*reach*.12
-        ex=cx+math.cos(a)*reach
-        ey=cy+math.sin(a)*reach
-        c=tuple(int(v*fade) for v in color)
-        d.line((sx,sy,ex,ey),fill=c+(255,),width=2 if i%4 else 3)
-        rr=2 if i%3 else 3
-        d.ellipse((ex-rr,ey-rr,ex+rr,ey+rr),fill=(255,int(235*fade),int(170*fade),255))
-        # Tiny falling ember tail.
-        if i%3==0 and age>.35:
-            d.ellipse((ex-1,ey+4,ex+2,ey+8),fill=(color[0],color[1],color[2],int(190*fade)))
-    # Bright core flash.
-    r=max(2,int(10*(1-age/1.35)))
-    d.ellipse((cx-r,cy-r,cx+r,cy+r),fill=(255,245,205,int(230*fade)))
+        ang=2*math.pi*i/count+rng.uniform(-.045,.045)
+        speed=radius*rng.uniform(.72,1.12)
+        px=cx+math.cos(ang)*speed*progress
+        py=cy+math.sin(ang)*speed*progress+34*age*age
+        tail=max(.08,1.0-age/2.15)
+        tx=px-math.cos(ang)*speed*.12*tail
+        ty=py-math.sin(ang)*speed*.12*tail-5*tail
+        core=tuple(max(0,min(255,int(v*fade))) for v in color)
+        alpha=int(235*fade)
+        d.line((tx,ty,px,py),fill=core+(alpha,),width=2 if i%5 else 3)
+        rr=1 if i%4 else 2
+        d.ellipse((px-rr-2,py-rr-2,px+rr+2,py+rr+2),fill=core+(int(55*fade),))
+        d.ellipse((px-rr,py-rr,px+rr,py+rr),fill=(255,int(225+25*fade),int(165+70*fade),alpha))
+        if i%3==0 and age>.45:
+            gy=py+8+age*10
+            gx=px+math.sin(i*2.1)*5
+            d.line((px,py,gx,gy),fill=core+(int(125*fade),),width=1)
+            d.ellipse((gx-1,gy-1,gx+1,gy+1),fill=(255,235,190,int(190*fade)))
+    halo=Image.new("RGBA",layer.size,(0,0,0,0))
+    hd=ImageDraw.Draw(halo)
+    hr=max(3,int(radius*.18*progress))
+    hd.ellipse((cx-hr,cy-hr,cx+hr,cy+hr),fill=tuple(color)+(int(70*fade),))
+    halo=halo.filter(ImageFilter.GaussianBlur(18))
+    layer.alpha_composite(halo)
 
 def draw_comet(layer, x, y, t, color, phase):
     d=ImageDraw.Draw(layer)
@@ -261,20 +280,27 @@ def main():
         # Shimmering oversized year.
         shimmer=int(190+55*(.5+.5*math.sin(t*4)))
         animated_caption(im,"2027",year,270,t,(255,shimmer,65),4,1.8)
-        # Elegant clock ring with animated second hand.
-        d.ellipse((300,455,420,575),fill=(12,10,25,220),outline=(255,210,105,255),width=5)
-        d.ellipse((310,465,410,565),outline=(175,135,70,255),width=2)
+        # Jewel-tone luminous clock with animated second hand and no black face.
+        clock_glow=Image.new("RGBA",(W,H),(0,0,0,0))
+        cg=ImageDraw.Draw(clock_glow)
+        cg.ellipse((294,449,426,581),fill=(35,190,255,90))
+        clock_glow=clock_glow.filter(ImageFilter.GaussianBlur(15))
+        im=Image.alpha_composite(im,clock_glow)
+        d=ImageDraw.Draw(im)
+        d.ellipse((300,455,420,575),fill=(22,78,135,235),outline=(255,220,120,255),width=5)
+        d.ellipse((310,465,410,565),outline=(75,225,255,255),width=3)
+        rim_colors=[(255,105,145),(255,205,90),(100,235,205),(85,190,255),(190,125,255),(255,105,145)]
+        for j in range(6):
+            d.arc((304,459,416,571),start=j*60,end=(j+1)*60-3,fill=rim_colors[j],width=5)
         for k in range(12):
             a=2*math.pi*k/12-math.pi/2
-            d.line((360+43*math.cos(a),515+43*math.sin(a),360+49*math.cos(a),515+49*math.sin(a)),
-                   fill=(255,225,160,255),width=2)
+            tick=(255,220,125,255) if k%3==0 else (130,235,255,255)
+            d.line((360+43*math.cos(a),515+43*math.sin(a),360+49*math.cos(a),515+49*math.sin(a)),fill=tick,width=2)
         a=(t/SECONDS)*2*math.pi-math.pi/2
-        d.line((360,515,360+36*math.cos(a),515+36*math.sin(a)),fill=(255,235,180,255),width=3)
-        d.ellipse((355,510,365,520),fill=(255,215,100,255))
-        # Family banner with gold edge and subtle highlight.
-        d.polygon([(76,625),(644,625),(680,685),(644,745),(76,745),(40,685)],
-                  fill=(115,8,28,245),outline=(255,205,95,255),width=4)
-        d.line((85,635,635,635),fill=(255,225,145,170),width=2)
+        d.line((360,515,360+36*math.cos(a),515+36*math.sin(a)),fill=(255,120,175,255),width=3)
+        d.line((360,515,360+23*math.cos(a+1.1),515+23*math.sin(a+1.1)),fill=(100,245,220,255),width=2)
+        d.ellipse((355,510,365,520),fill=(255,230,135,255),outline=(255,255,255,255))
+        # No maroon plaque: Asuncion calligraphy floats directly over the blue scene.
         animated_calligraphy(im, "Asuncion", script, 620, t)
         d=ImageDraw.Draw(im)
         animated_caption(im,"F A M I L Y",family,704,t,(255,235,190),1,1.0)
