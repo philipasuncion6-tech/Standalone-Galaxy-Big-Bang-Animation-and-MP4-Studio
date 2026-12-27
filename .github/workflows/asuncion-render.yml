@@ -1,0 +1,40 @@
+name: Render Asuncion Family New Year 2027
+
+on:
+  push:
+    branches:
+      - asuncion-family-2027
+    paths:
+      - "Asuncion-New-Year-2027/**"
+      - ".github/workflows/asuncion-render.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install FFmpeg and Pillow
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install --upgrade pip pillow
+      - name: Render MP4
+        working-directory: Asuncion-New-Year-2027
+        run: python render.py
+      - name: Upload finished MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: Asuncion-Family-Happy-New-Year-2027
+          path: Asuncion-New-Year-2027/Asuncion_Family_Happy_New_Year_2027.mp4
+          if-no-files-found: error
+          retention-days: 30
