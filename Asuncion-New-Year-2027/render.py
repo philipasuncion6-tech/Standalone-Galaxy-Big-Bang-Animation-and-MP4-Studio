@@ -128,8 +128,17 @@ def animated_caption(im, text, font, y, t, color=(255,225,165), stroke=1, scale=
     outline.putalpha(mask.point(lambda p: int(p*.22)))
     im.alpha_composite(outline, (x0,y0))
 
+def fit_calligraphy(text, max_width, preferred=32, minimum=20):
+    """Choose a script size that keeps each complete family name inside safe margins."""
+    for size in range(preferred, minimum-1, -1):
+        font = calligraphy_font(size)
+        box = font.getbbox(text)
+        if box[2]-box[0] <= max_width:
+            return font
+    return calligraphy_font(minimum)
+
 def family_credit_slide(im, t, header_font, name_font):
-    """Slowly fade elegant family-name slides into the New Year film."""
+    """Slowly fade separate, safely fitted family-name lines into the New Year film."""
     slides = [
         ("Jennifer F Asuncion", "Philip Asuncion"),
         ("Laarnie F Resurrection", "Jeff Resurrection"),
@@ -146,11 +155,14 @@ def family_credit_slide(im, t, header_font, name_font):
     local = elapsed - index * duration
     fade = max(0.0, min(1.0, local / 0.42, (duration-local) / 0.42))
     layer = Image.new("RGBA", (W,H), (0,0,0,0))
-    animated_calligraphy(layer, "FONTILAR FAMILY", header_font, 790, t)
+    header = fit_calligraphy("FONTILAR FAMILY", 560, 38, 26)
+    animated_calligraphy(layer, "FONTILAR FAMILY", header, 790, t)
     first, second = slides[index]
-    animated_calligraphy(layer, first, name_font, 850, t + index*0.17)
+    first_font = fit_calligraphy(first, 560, 32, 20)
+    animated_calligraphy(layer, first, first_font, 850, t + index*0.17)
     if second:
-        animated_calligraphy(layer, second, name_font, 900, t + index*0.17 + 0.25)
+        second_font = fit_calligraphy(second, 560, 32, 20)
+        animated_calligraphy(layer, second, second_font, 910, t + index*0.17 + 0.25)
     alpha = layer.getchannel("A").point(lambda p: int(p*fade))
     layer.putalpha(alpha)
     im.alpha_composite(layer)
