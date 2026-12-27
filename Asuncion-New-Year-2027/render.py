@@ -128,6 +128,34 @@ def animated_caption(im, text, font, y, t, color=(255,225,165), stroke=1, scale=
     outline.putalpha(mask.point(lambda p: int(p*.22)))
     im.alpha_composite(outline, (x0,y0))
 
+def family_credit_slide(im, t, header_font, name_font):
+    """Slowly fade elegant family-name slides into the New Year film."""
+    slides = [
+        ("Jennifer F Asuncion", "Philip Asuncion"),
+        ("Laarnie F Resurrection", "Jeff Resurrection"),
+        ("Kenneth A Fontilar", "Noli Joy Fontilar"),
+        ("Febe Fontilar", "James Asuncion"),
+        ("Hannah Fontilar", ""),
+    ]
+    start = 6.0
+    duration = 1.8
+    if t < start:
+        return
+    elapsed = t - start
+    index = min(len(slides)-1, int(elapsed / duration))
+    local = elapsed - index * duration
+    fade = max(0.0, min(1.0, local / 0.42, (duration-local) / 0.42))
+    layer = Image.new("RGBA", (W,H), (0,0,0,0))
+    animated_calligraphy(layer, "FONTILAR FAMILY", header_font, 800, t)
+    first, second = slides[index]
+    animated_calligraphy(layer, first, name_font, 875, t + index*0.17)
+    if second:
+        animated_calligraphy(layer, second, name_font, 935, t + index*0.17 + 0.25)
+    alpha = layer.getchannel("A").point(lambda p: int(p*fade))
+    layer.putalpha(alpha)
+    im.alpha_composite(layer)
+
+
 def make_background():
     """Deep luminous electric-blue New Year backdrop with cyan atmospheric glow."""
     im = Image.new("RGB",(W,H))
@@ -315,7 +343,7 @@ def main():
       (545,430,135,11.6,(80,210,255)),(360,330,245,12.5,(255,215,105)),
       (120,560,145,13.0,(190,115,255)),(600,560,150,13.0,(100,235,205))]
     title=loadfont(56,True); year=loadfont(150,True)
-    family=loadfont(30,True); script=calligraphy_font(112); msg=loadfont(26); small=loadfont(19)
+    family=loadfont(30,True); script=calligraphy_font(112); credit_header=calligraphy_font(66); credit_name=calligraphy_font(48); small=loadfont(19)
     for frame in range(TOTAL):
         t=frame/FPS
         # RGBA overlay keeps every effect pre-rendered into the frame.
@@ -371,9 +399,7 @@ def main():
         animated_calligraphy(im, "Asuncion", script, 610, t)
         d=ImageDraw.Draw(im)
         animated_caption(im,"F A M I L Y",family,748,t,(255,235,190),1,1.0)
-        animated_caption(im,"May our home be filled with",msg,815,t,(255,225,165),1,.8)
-        animated_caption(im,"love, peace, good health,",msg,855,t,(255,245,225),1,.8)
-        animated_caption(im,"and countless blessings in 2027.",msg,895,t,(255,225,165),1,.8)
+        family_credit_slide(im, t, credit_header, credit_name)
         # Footer ornament.
         d.line((90,1125,630,1125),fill=(150,105,42,220),width=2)
         animated_caption(im,"LOVE  •  JOY  •  TOGETHERNESS",small,1150,t,(240,205,125),1,.7)
