@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Cinematic, pre-rendered Asuncion Family New Year 2027 fireworks film."""
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
-import math, os, random, subprocess
+import math, os, random, subprocess, colorsys
+from PIL import ImageChops
 
 W, H = 720, 1280
 FPS, SECONDS = 24, 15
@@ -32,6 +33,60 @@ def centered(draw, y, text, font, fill, stroke=0, outline=(30,12,2)):
     x = (W - (b[2]-b[0])) // 2
     draw.text((x+3,y+5), text, font=font, fill=(0,0,0), stroke_width=stroke+2, stroke_fill=(0,0,0))
     draw.text((x,y), text, font=font, fill=fill, stroke_width=stroke, stroke_fill=outline)
+
+def calligraphy_font(size):
+    p = os.path.join("fonts", "GreatVibes-Regular.ttf")
+    try:
+        return ImageFont.truetype(p, size) if os.path.exists(p) else loadfont(size, False)
+    except Exception:
+        return loadfont(size, False)
+
+def animated_calligraphy(im, text, font, y, t):
+    """Reveal flowing script lettering with a moving jewel-tone color slide."""
+    probe = ImageDraw.Draw(im)
+    bb = probe.textbbox((0, 0), text, font=font, stroke_width=1)
+    tw, th = bb[2]-bb[0], bb[3]-bb[1]
+    pad = 18
+    mask = Image.new("L", (tw+pad*2, th+pad*2), 0)
+    md = ImageDraw.Draw(mask)
+    md.text((pad-bb[0], pad-bb[1]), text, font=font, fill=255,
+            stroke_width=1, stroke_fill=255)
+    # A moving gold halo gives the script a luminous handwritten finish.
+    glow = mask.filter(ImageFilter.GaussianBlur(13))
+    glow = glow.point(lambda p: int(p*0.72))
+    gold = Image.new("RGBA", mask.size, (255, 177, 55, 0))
+    gold.putalpha(glow)
+    x0 = (W-mask.width)//2
+    y0 = y + int(3*math.sin(t*2.2))
+    im.alpha_composite(gold, (x0, y0))
+    # Flowing spectrum: gold, rose, violet, cyan and emerald slide through the letters.
+    grad = Image.new("RGBA", mask.size, (0,0,0,0))
+    gd = ImageDraw.Draw(grad)
+    palette = [(255,210,95),(255,105,155),(190,115,255),(75,220,255),(80,235,175),(255,210,95)]
+    for xx in range(mask.width):
+        q = (xx/mask.width*len(palette) + t*0.62) % len(palette)
+        k = int(q); f = q-k
+        a, b = palette[k], palette[(k+1)%len(palette)]
+        col = tuple(int(a[j]*(1-f)+b[j]*f) for j in range(3))
+        gd.line((xx,0,xx,mask.height), fill=col+(255,))
+    # A bright travelling streak follows the entrance and keeps moving afterward.
+    streak = int(((t*0.72) % 1.0) * mask.width)
+    gd.line((streak,0,streak,mask.height), fill=(255,250,220,255), width=5)
+    gd.line((streak+1,0,streak+1,mask.height), fill=(255,220,130,180), width=9)
+    # Reveal from left to right during the first 1.6 seconds.
+    reveal = Image.new("L", mask.size, 0)
+    rd = ImageDraw.Draw(reveal)
+    reveal_w = int(mask.width * min(1.0, max(0.0, t/1.6)))
+    rd.rectangle((0,0,reveal_w,mask.height), fill=255)
+    final_mask = ImageChops.multiply(mask, reveal)
+    grad.putalpha(final_mask)
+    im.alpha_composite(grad, (x0, y0))
+    # Fine warm edge keeps the calligraphy crisp over the red banner.
+    edge = mask.filter(ImageFilter.MaxFilter(5))
+    edge = ImageChops.subtract(edge, mask).point(lambda p: int(p*0.7))
+    edge_layer = Image.new("RGBA", mask.size, (255,225,155,0))
+    edge_layer.putalpha(edge)
+    im.alpha_composite(edge_layer, (x0, y0))
 
 def make_background():
     im = Image.new("RGB",(W,H))
@@ -116,7 +171,7 @@ def main():
       (545,430,135,11.6,(80,210,255)),(360,330,245,12.5,(255,215,105)),
       (120,560,145,13.0,(190,115,255)),(600,560,150,13.0,(100,235,205))]
     title=loadfont(56,True); year=loadfont(150,True)
-    family=loadfont(47,True); msg=loadfont(26); small=loadfont(19)
+    family=loadfont(30,True); script=calligraphy_font(112); msg=loadfont(26); small=loadfont(19)
     for frame in range(TOTAL):
         t=frame/FPS
         # RGBA overlay keeps every effect pre-rendered into the frame.
@@ -162,7 +217,7 @@ def main():
         d.polygon([(76,625),(644,625),(680,685),(644,745),(76,745),(40,685)],
                   fill=(115,8,28,245),outline=(255,205,95,255),width=4)
         d.line((85,635,635,635),fill=(255,225,145,170),width=2)
-        centered(d,641,"ASUNCION FAMILY",family,(255,255,245),2,(55,0,0))
+        animated_calligraphy(im, "Asuncion", script, 620, t)\n        d=ImageDraw.Draw(im)\n        centered(d,704,"F A M I L Y",family,(255,235,190),1,(75,25,5))
         centered(d,795,"May our home be filled with",msg,(255,225,165))
         centered(d,838,"love, peace, good health,",msg,(255,245,225))
         centered(d,881,"and countless blessings in 2027.",msg,(255,225,165))
