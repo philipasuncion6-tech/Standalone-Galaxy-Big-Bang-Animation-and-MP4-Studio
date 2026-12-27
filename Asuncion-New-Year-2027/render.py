@@ -88,6 +88,46 @@ def animated_calligraphy(im, text, font, y, t):
     edge_layer.putalpha(edge)
     im.alpha_composite(edge_layer, (x0, y0))
 
+def animated_caption(im, text, font, y, t, color=(255,225,165), stroke=1, scale=1.0):
+    """Animate every caption with a gentle float, luminous glow and sliding color sheen."""
+    probe = ImageDraw.Draw(im)
+    bb = probe.textbbox((0, 0), text, font=font, stroke_width=stroke)
+    tw, th = bb[2]-bb[0], bb[3]-bb[1]
+    pad = max(8, stroke+5)
+    mask = Image.new("L", (tw+pad*2, th+pad*2), 0)
+    md = ImageDraw.Draw(mask)
+    md.text((pad-bb[0], pad-bb[1]), text, font=font, fill=255,
+            stroke_width=stroke, stroke_fill=255)
+    x0 = (W-mask.width)//2
+    bob = int(3*math.sin(t*2.0 + y*.013))
+    y0 = y + bob
+    pulse = .72 + .28*(.5+.5*math.sin(t*3.1 + y*.01))
+    glow = mask.filter(ImageFilter.GaussianBlur(max(3, int(5*scale))))
+    glow = glow.point(lambda p: int(p*.48*pulse))
+    halo = Image.new("RGBA", mask.size, (255,190,90,0))
+    halo.putalpha(glow)
+    im.alpha_composite(halo, (x0,y0))
+    grad = Image.new("RGBA", mask.size, (0,0,0,0))
+    gd = ImageDraw.Draw(grad)
+    palette = [(255,225,145), (255,130,175), (185,145,255),
+               (105,225,255), (120,245,190), (255,225,145)]
+    shift = t*.48 + y*.0007
+    for xx in range(mask.width):
+        q = (xx/max(1,mask.width)*len(palette) + shift) % len(palette)
+        k, frac = int(q), q-int(q)
+        a, b = palette[k], palette[(k+1)%len(palette)]
+        col = tuple(int(a[j]*(1-frac)+b[j]*frac) for j in range(3))
+        gd.line((xx,0,xx,mask.height), fill=col+(255,))
+    # A narrow moving highlight gives the lettering a continuous shimmer.
+    sx = int(((t*.32 + .12) % 1.0)*mask.width)
+    gd.line((sx,0,sx,mask.height), fill=(255,255,235,255), width=max(2,int(3*scale)))
+    grad.putalpha(ImageChops.multiply(mask, mask))
+    im.alpha_composite(grad, (x0,y0))
+    # Crisp warm outline keeps small captions readable over fireworks.
+    outline = Image.new("RGBA", mask.size, (255,235,185,0))
+    outline.putalpha(mask.point(lambda p: int(p*.22)))
+    im.alpha_composite(outline, (x0,y0))
+
 def make_background():
     im = Image.new("RGB",(W,H))
     px = im.load()
@@ -199,10 +239,10 @@ def main():
         cy=98+int(4*math.sin(t*2))
         d.polygon([(319,cy+36),(332,cy+5),(351,cy+29),(369,cy),(388,cy+36),(388,cy+53),(319,cy+53)],
                   fill=(255,195,55,255),outline=(255,240,170,255))
-        centered(d,165,"Happy New Year",title,(255,225,145),2,(90,45,5))
+        animated_caption(im,"Happy New Year",title,165,t,(255,225,145),2,1.15)
         # Shimmering oversized year.
         shimmer=int(190+55*(.5+.5*math.sin(t*4)))
-        centered(d,270,"2027",year,(255,shimmer,65),4,(120,55,5))
+        animated_caption(im,"2027",year,270,t,(255,shimmer,65),4,1.8)
         # Elegant clock ring with animated second hand.
         d.ellipse((300,455,420,575),fill=(12,10,25,220),outline=(255,210,105,255),width=5)
         d.ellipse((310,465,410,565),outline=(175,135,70,255),width=2)
@@ -218,13 +258,13 @@ def main():
                   fill=(115,8,28,245),outline=(255,205,95,255),width=4)
         d.line((85,635,635,635),fill=(255,225,145,170),width=2)
         animated_calligraphy(im, "Asuncion", script, 620, t)
-        d=ImageDraw.Draw(im)\n        centered(d,704,"F A M I L Y",family,(255,235,190),1,(75,25,5))
-        centered(d,795,"May our home be filled with",msg,(255,225,165))
-        centered(d,838,"love, peace, good health,",msg,(255,245,225))
-        centered(d,881,"and countless blessings in 2027.",msg,(255,225,165))
+        d=ImageDraw.Draw(im)\n        animated_caption(im,"F A M I L Y",family,704,t,(255,235,190),1,1.0)
+        animated_caption(im,"May our home be filled with",msg,795,t,(255,225,165),1,.8)
+        animated_caption(im,"love, peace, good health,",msg,838,t,(255,245,225),1,.8)
+        animated_caption(im,"and countless blessings in 2027.",msg,881,t,(255,225,165),1,.8)
         # Footer ornament.
         d.line((90,1125,630,1125),fill=(150,105,42,220),width=2)
-        centered(d,1150,"LOVE  •  JOY  •  TOGETHERNESS",small,(240,205,125))
+        animated_caption(im,"LOVE  •  JOY  •  TOGETHERNESS",small,1150,t,(240,205,125),1,.7)
         # Soft edge vignette, preserving text brightness.
         im.convert("RGB").save(os.path.join(FRAME_DIR,f"frame_{frame:04d}.png"),optimize=True)
         if frame%60==0: print(f"Rendered {frame}/{TOTAL} frames",flush=True)
