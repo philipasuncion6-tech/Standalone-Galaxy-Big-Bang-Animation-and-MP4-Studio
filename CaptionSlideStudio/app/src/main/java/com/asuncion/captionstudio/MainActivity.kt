@@ -13,6 +13,8 @@ import android.view.animation.Animation
 import android.view.animation.TranslateAnimation
 import android.widget.*
 import android.widget.FrameLayout.LayoutParams
+import org.json.JSONArray
+import org.json.JSONObject
 
 class MainActivity : Activity() {
     private lateinit var preview: FrameLayout
@@ -26,7 +28,11 @@ class MainActivity : Activity() {
     private lateinit var xPosition: SeekBar
     private lateinit var yPosition: SeekBar
     private lateinit var fontSize: SeekBar
+    private lateinit var slidePicker: Spinner
+    private lateinit var durationInput: EditText
     private val slides = mutableListOf<String>()
+    private val slideDurations = mutableListOf<Int>()
+    private var selectedVideoUri: Uri? = null
     private var videoWidth = 0
     private var videoHeight = 0
     private var selectedColor = Color.WHITE
@@ -133,6 +139,29 @@ class MainActivity : Activity() {
             override fun onStopTrackingTouch(seekBar: SeekBar?) {}
         })
 
+        controls.addView(label("SLIDE LIST — SELECT TO EDIT"))
+        slidePicker = spinner(emptyList())
+        controls.addView(slidePicker)
+        slidePicker.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                if (position in slides.indices) {
+                    caption.setText(slides[position])
+                    durationInput.setText(slideDurations[position].toString())
+                    applyCaption()
+                }
+            }
+        }
+        controls.addView(label("SLIDE DURATION (SECONDS)"))
+        durationInput = EditText(this).apply {
+            setText("5")
+            setTextColor(Color.WHITE)
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            hint = "Seconds per slide"
+            setHintTextColor(0xFF9FB8D8.toInt())
+        }
+        controls.addView(durationInput)
+
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val choose = button("CHOOSE MP4") { pickVideo() }
         val apply = button("PREVIEW") { applyCaption() }
@@ -140,16 +169,42 @@ class MainActivity : Activity() {
             val text = caption.text.toString().trim()
             if (text.isNotEmpty()) {
                 slides.add(text)
+                slideDurations.add(durationInput.text.toString().toIntOrNull()?.coerceIn(1, 300) ?: 5)
+                refreshSlidePicker(slides.lastIndex)
                 slideCount.text = "Manual slides: ${slides.size} added"
                 Toast.makeText(this@MainActivity, "Slide ${slides.size} added", Toast.LENGTH_SHORT).show()
-            } else {
-                Toast.makeText(this@MainActivity, "Type a caption first", Toast.LENGTH_SHORT).show()
-            }
+            } else Toast.makeText(this@MainActivity, "Type a caption first", Toast.LENGTH_SHORT).show()
         }
         row.addView(choose, LinearLayout.LayoutParams(0, -2, 1f))
         row.addView(apply, LinearLayout.LayoutParams(0, -2, 1f))
         row.addView(add, LinearLayout.LayoutParams(0, -2, 1f))
         controls.addView(row)
+
+        val manageRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        manageRow.addView(button("UPDATE SLIDE") {
+            val i = slidePicker.selectedItemPosition
+            if (i in slides.indices) {
+                slides[i] = caption.text.toString()
+                slideDurations[i] = durationInput.text.toString().toIntOrNull()?.coerceIn(1, 300) ?: 5
+                refreshSlidePicker(i)
+                Toast.makeText(this@MainActivity, "Slide updated", Toast.LENGTH_SHORT).show()
+            } else Toast.makeText(this@MainActivity, "Pumili muna ng slide", Toast.LENGTH_SHORT).show()
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        manageRow.addView(button("DELETE") {
+            val i = slidePicker.selectedItemPosition
+            if (i in slides.indices) {
+                slides.removeAt(i)
+                slideDurations.removeAt(i)
+                refreshSlidePicker((i - 1).coerceAtLeast(0))
+                slideCount.text = "Manual slides: ${slides.size} added"
+            }
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        controls.addView(manageRow)
+
+        val projectRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        projectRow.addView(button("SAVE PROJECT") { saveProject() }, LinearLayout.LayoutParams(0, -2, 1f))
+        projectRow.addView(button("LOAD PROJECT") { loadProject() }, LinearLayout.LayoutParams(0, -2, 1f))
+        controls.addView(projectRow)
 
         slideCount = TextView(this).apply {
             text = "Manual slides: add captions one by one"
@@ -227,6 +282,7 @@ class MainActivity : Activity() {
                 } catch (_: SecurityException) {
                     // Some document providers grant a temporary read permission only.
                 }
+                selectedVideoUri = uri
                 videoWidth = 0
                 videoHeight = 0
                 video.setVideoURI(uri)
@@ -242,6 +298,84 @@ class MainActivity : Activity() {
                     true
                 }
             }
+        }
+    }
+
+
+    private fun refreshSlidePicker(select: Int = 0) {
+        if (!::slidePicker.isInitialized) return
+        val names = slides.mapIndexed { index, text -> "${index + 1}. ${text.take(32)}" }
+        slidePicker.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, names)
+        if (slides.isNotEmpty()) slidePicker.setSelection(select.coerceIn(0, slides.lastIndex))
+        slideCount.text = "Manual slides: ${slides.size} added"
+    }
+
+    private fun saveProject() {
+        try {
+            val data = JSONObject()
+            val items = JSONArray()
+            slides.forEachIndexed { i, text ->
+                items.put(JSONObject().put("text", text).put("seconds", slideDurations.getOrElse(i) { 5 }))
+            }
+            data.put("slides", items)
+            data.put("video", selectedVideoUri?.toString() ?: "")
+            data.put("font", fontPicker.selectedItemPosition)
+            data.put("color", colorPicker.selectedItemPosition)
+            data.put("animation", motionPicker.selectedItemPosition)
+            data.put("fontSize", fontSize.progress)
+            data.put("x", xPosition.progress)
+            data.put("y", yPosition.progress)
+            getSharedPreferences("caption_project", MODE_PRIVATE).edit().putString("project", data.toString()).apply()
+            Toast.makeText(this, "Project saved on this phone", Toast.LENGTH_LONG).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Save failed: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun loadProject() {
+        try {
+            val raw = getSharedPreferences("caption_project", MODE_PRIVATE).getString("project", null)
+            if (raw == null) {
+                Toast.makeText(this, "Wala pang saved project", Toast.LENGTH_SHORT).show()
+                return
+            }
+            val data = JSONObject(raw)
+            slides.clear()
+            slideDurations.clear()
+            val items = data.optJSONArray("slides") ?: JSONArray()
+            for (i in 0 until items.length()) {
+                val item = items.getJSONObject(i)
+                slides.add(item.optString("text"))
+                slideDurations.add(item.optInt("seconds", 5).coerceIn(1, 300))
+            }
+            fontPicker.setSelection(data.optInt("font", 0))
+            colorPicker.setSelection(data.optInt("color", 0))
+            motionPicker.setSelection(data.optInt("animation", 0))
+            fontSize.progress = data.optInt("fontSize", 24).coerceIn(0, 54)
+            xPosition.progress = data.optInt("x", 50).coerceIn(0, 100)
+            yPosition.progress = data.optInt("y", 50).coerceIn(0, 100)
+            refreshSlidePicker()
+            if (slides.isNotEmpty()) {
+                caption.setText(slides[0])
+                durationInput.setText(slideDurations[0].toString())
+            }
+            val videoString = data.optString("video", "")
+            if (videoString.isNotBlank()) {
+                val uri = Uri.parse(videoString)
+                selectedVideoUri = uri
+                video.setVideoURI(uri)
+                video.setOnPreparedListener { player ->
+                    videoWidth = player.videoWidth
+                    videoHeight = player.videoHeight
+                    player.isLooping = true
+                    fitVideoToPreview()
+                    video.start()
+                }
+            }
+            applyCaption()
+            Toast.makeText(this, "Project loaded", Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Load failed: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
 
