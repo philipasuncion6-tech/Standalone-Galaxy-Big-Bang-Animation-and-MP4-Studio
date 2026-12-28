@@ -51,3 +51,7 @@ The script renders PNG frames into `frames/`, creates the fireworks sound-effect
 - The first render can take several minutes because all frames are generated before MP4 encoding.
 - Rendering speed and finished-video playback smoothness are different: the pre-rendered MP4 is designed for smooth playback on ordinary phones.
 - The sound track currently contains synchronized fireworks effects; add or mix in a separate music track if desired.
+
+
+## Fontilar and Resurrection heading
+The animated title places `Fontilar & Resurrection` above the original `Asuncion` calligraphy and `F A M I L Y` line. The original Asuncion calligraphy color treatment is preserved while the lockup is moved lower.
