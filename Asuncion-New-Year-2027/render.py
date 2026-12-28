@@ -254,7 +254,7 @@ def rolling_family_names(im, t):
         ("Jefoy & family", (110,240,175)),
         ("Kuya Dennis & fam", (255,215,105)),
     ]
-    slot = 2.35
+    slot = 1.4  # Fit all ten family credits within the 15-second video.
     p = t % (slot * len(names))
     idx = int(p // slot)
     local = p - idx*slot
