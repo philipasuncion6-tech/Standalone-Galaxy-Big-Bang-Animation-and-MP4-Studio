@@ -207,6 +207,39 @@ def family_couple_signature(im, t, bold_font, script_font):
     draw_yellow_tulip(im,x-23,y+3,t,.78)
     draw_yellow_tulip(im,x+left_w+4,y+4,t,.62)
 
+
+def vertical_family_side_label(im, text, side, t, color, glow_color):
+    """Animated vertical edge label; rotated lettering stays inside the side safe zone."""
+    font = loadfont(25, True)
+    probe = ImageDraw.Draw(im)
+    bb = probe.textbbox((0,0), text, font=font, stroke_width=1)
+    tw, th = bb[2]-bb[0], bb[3]-bb[1]
+    pad = 18
+    mask = Image.new("L", (tw+pad*2, th+pad*2), 0)
+    md = ImageDraw.Draw(mask)
+    md.text((pad-bb[0], pad-bb[1]), text, font=font, fill=255,
+            stroke_width=1, stroke_fill=255)
+    pulse = .72 + .28*(.5+.5*math.sin(t*3.0 + (0 if side=="left" else 1.2)))
+    halo = mask.filter(ImageFilter.GaussianBlur(10)).point(lambda p:int(p*.78*pulse))
+    layer = Image.new("RGBA", mask.size, tuple(glow_color)+(0,))
+    layer.putalpha(halo)
+    angle = 90 if side=="left" else -90
+    x = 8 if side=="left" else W-mask.height-8
+    y = (H-mask.width)//2
+    im.alpha_composite(layer.rotate(angle, expand=True), (x,y))
+    face = Image.new("RGBA", mask.size, tuple(color)+(0,))
+    face.putalpha(mask)
+    glint = Image.new("RGBA", mask.size, (0,0,0,0))
+    gd = ImageDraw.Draw(glint)
+    sx = int(((t*.34 + (.12 if side=="left" else .48)) % 1.0)*mask.width)
+    gd.rectangle((sx-5,0,sx+5,mask.height), fill=(255,255,235,135))
+    glint.putalpha(ImageChops.multiply(glint.getchannel("A"), mask))
+    face = Image.alpha_composite(face, glint)
+    rotated = face.rotate(angle, expand=True)
+    im.alpha_composite(rotated, (8 if side=="left" else W-rotated.width-8,
+                                 (H-rotated.height)//2))
+
+
 def rolling_family_names(im, t):
     """Show one couple/family line at a time; fade it out before the next line."""
     names = [
@@ -561,6 +594,9 @@ def main():
         d=ImageDraw.Draw(im)
         animated_caption(im,"F A M I L Y",family,840,t,(255,235,190),1,1.0)
         family_couple_signature(im,t,couple_font,shawin_script)
+        # Vertical animated family labels along opposite safe edges.
+        vertical_family_side_label(im, "NORCIO FAMILY", "left", t, (105,235,255), (25,150,255))
+        vertical_family_side_label(im, "CABANTING FAMILY", "right", t, (255,205,125), (255,105,185))
         # Continuously rotating, individually colored family-name slide below the skyline.
         rolling_family_names(im, t)
         # Soft edge vignette, preserving text brightness.
