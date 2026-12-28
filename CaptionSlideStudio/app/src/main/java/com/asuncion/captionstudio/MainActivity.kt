@@ -13,6 +13,24 @@ import android.view.animation.Animation
 import android.view.animation.TranslateAnimation
 import android.widget.*
 import android.widget.FrameLayout.LayoutParams
+import android.os.Environment
+import android.text.Spannable
+import android.text.SpannableString
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
+import android.text.style.TypefaceSpan
+import androidx.media3.common.MediaItem
+import androidx.media3.common.OverlaySettings
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.OverlayEffect
+import androidx.media3.effect.StaticOverlaySettings
+import androidx.media3.effect.TextOverlay
+import androidx.media3.transformer.Composition
+import androidx.media3.transformer.EditedMediaItem
+import androidx.media3.transformer.Effects
+import androidx.media3.transformer.ExportException
+import androidx.media3.transformer.ExportResult
+import androidx.media3.transformer.Transformer
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -36,6 +54,7 @@ class MainActivity : Activity() {
     private var videoWidth = 0
     private var videoHeight = 0
     private var selectedColor = Color.WHITE
+    private var exporting = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -205,6 +224,7 @@ class MainActivity : Activity() {
         projectRow.addView(button("SAVE PROJECT") { saveProject() }, LinearLayout.LayoutParams(0, -2, 1f))
         projectRow.addView(button("LOAD PROJECT") { loadProject() }, LinearLayout.LayoutParams(0, -2, 1f))
         controls.addView(projectRow)
+        controls.addView(button("EXPORT MP4 WITH AUDIO") { exportVideo() })
 
         slideCount = TextView(this).apply {
             text = "Manual slides: add captions one by one"
@@ -380,6 +400,83 @@ class MainActivity : Activity() {
             Toast.makeText(this, "Project loaded", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
             Toast.makeText(this, "Load failed: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+
+    @OptIn(UnstableApi::class)
+    private fun exportVideo() {
+        val source = selectedVideoUri
+        if (source == null) {
+            Toast.makeText(this, "Pumili muna ng MP4 background", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (exporting) return
+        val exportSlides = if (slides.isNotEmpty()) slides.toList() else listOf(caption.text.toString().ifBlank { "Your caption" })
+        val exportDurations = if (slides.isNotEmpty()) slideDurations.toList() else listOf(5)
+        val family = when (fontPicker.selectedItemPosition) {
+            1 -> "serif"
+            2 -> "cursive"
+            3 -> "monospace"
+            else -> "sans-serif"
+        }
+        val color = when (colorPicker.selectedItemPosition) {
+            1 -> Color.rgb(255, 205, 75)
+            2 -> Color.CYAN
+            3 -> Color.rgb(255, 115, 175)
+            4 -> Color.rgb(185, 130, 255)
+            5 -> Color.rgb(95, 235, 165)
+            else -> Color.WHITE
+        }
+        val x = (xPosition.progress - 50) / 50f * 0.72f
+        val y = (50 - yPosition.progress) / 50f * 0.72f
+        val overlay = object : TextOverlay() {
+            override fun getText(presentationTimeUs: Long): SpannableString {
+                var elapsed = (presentationTimeUs / 1_000_000L).coerceAtLeast(0L)
+                var index = 0
+                while (index < exportDurations.lastIndex && elapsed >= exportDurations[index]) {
+                    elapsed -= exportDurations[index]
+                    index++
+                }
+                val value = SpannableString(exportSlides[index])
+                if (value.isNotEmpty()) {
+                    value.setSpan(ForegroundColorSpan(color), 0, value.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    value.setSpan(TypefaceSpan(family), 0, value.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    value.setSpan(RelativeSizeSpan((18 + fontSize.progress).toFloat() / 100f), 0, value.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+                return value
+            }
+            override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings {
+                return StaticOverlaySettings.Builder()
+                    .setOverlayFrameAnchor(0f, 0f)
+                    .setBackgroundFrameAnchor(x, y)
+                    .build()
+            }
+        }
+        val outputDir = getExternalFilesDir(Environment.DIRECTORY_MOVIES) ?: filesDir
+        val outputFile = java.io.File(outputDir, "CaptionStudio_" + System.currentTimeMillis() + ".mp4")
+        val edited = EditedMediaItem.Builder(MediaItem.fromUri(source))
+            .setEffects(Effects(emptyList(), listOf(OverlayEffect(listOf(overlay)))))
+            .build()
+        exporting = true
+        Toast.makeText(this, "Nagsisimula ang MP4 export. Panatilihin ang app na bukas.", Toast.LENGTH_LONG).show()
+        val transformer = Transformer.Builder(this)
+            .addListener(object : Transformer.Listener {
+                override fun onCompleted(composition: Composition, exportResult: ExportResult) {
+                    exporting = false
+                    Toast.makeText(this@MainActivity, "Export complete: " + outputFile.absolutePath, Toast.LENGTH_LONG).show()
+                }
+                override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
+                    exporting = false
+                    Toast.makeText(this@MainActivity, "Export failed: " + exportException.message, Toast.LENGTH_LONG).show()
+                }
+            })
+            .build()
+        try {
+            transformer.start(edited, outputFile.absolutePath)
+        } catch (e: Exception) {
+            exporting = false
+            Toast.makeText(this, "Hindi masimulan ang export: " + e.message, Toast.LENGTH_LONG).show()
         }
     }
 
