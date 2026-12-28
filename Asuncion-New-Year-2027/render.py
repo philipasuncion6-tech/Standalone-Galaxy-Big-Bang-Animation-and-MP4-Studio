@@ -140,10 +140,10 @@ def fit_calligraphy(text, max_width, preferred=32, minimum=20):
 def rolling_family_names(im, t):
     """Show one couple/family line at a time; fade it out before the next line."""
     names = [
-        ("Philip & Jennifer ❤️ James", (255,190,70)),
-        ("Jeff & Larnz 💞", (90,220,255)),
-        ("Kenneth & Joy ❤️ Hannah 🌹", (100,235,175)),
-        ("Febe 💜💜💜 Arsenia", (235,130,255)),
+        ("Philip & Jennifer ♥ James", (255,190,70)),
+        ("Jeff & Larnz ♥♥", (90,220,255)),
+        ("Kenneth & Joy ♥ Hannah ♥", (100,235,175)),
+        ("Febe ♥♥♥ Arsenia", (235,130,255)),
     ]
     slot = 2.35
     p = t % (slot * len(names))
@@ -485,7 +485,6 @@ def main():
         animated_calligraphy(im, "Asuncion", script, 610, t)
         d=ImageDraw.Draw(im)
         animated_caption(im,"F A M I L Y",family,748,t,(255,235,190),1,1.0)
-        family_credit_slide(im, t, credit_header, credit_name)
         # Continuously rotating, individually colored family-name slide below the skyline.
         rolling_family_names(im, t)
         # Soft edge vignette, preserving text brightness.
