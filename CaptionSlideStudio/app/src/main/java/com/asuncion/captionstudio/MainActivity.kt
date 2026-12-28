@@ -241,9 +241,13 @@ class MainActivity : Activity() {
         if (!::overlay.isInitialized || !::preview.isInitialized) return
         val x = if (::xPosition.isInitialized) (xPosition.progress - 50) / 50f else 0f
         val y = if (::yPosition.isInitialized) (yPosition.progress - 50) / 50f else 0f
-        overlay.translationX = x * (preview.width * 0.38f)
-        overlay.translationY = y * (preview.height * 0.38f)
-        overlay.maxWidth = (preview.width * 0.92f).toInt().coerceAtLeast(120)
+        val videoParams = video.layoutParams as? LayoutParams
+        val contentWidth = if (videoParams != null && videoParams.width > 0) videoParams.width else preview.width
+        val contentHeight = if (videoParams != null && videoParams.height > 0) videoParams.height else preview.height
+        // Keep caption inside the fitted video canvas, not the wider preview container.
+        overlay.maxWidth = (contentWidth * 0.90f).toInt().coerceAtLeast(120)
+        overlay.translationX = x * (contentWidth * 0.38f)
+        overlay.translationY = y * (contentHeight * 0.38f)
     }
 
     private fun label(text: String) = TextView(this).apply {
