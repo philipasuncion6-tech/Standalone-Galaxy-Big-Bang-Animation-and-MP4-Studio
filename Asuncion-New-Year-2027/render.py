@@ -499,7 +499,9 @@ def main():
       (120,560,145,13.0,(190,115,255)),(600,560,150,13.0,(100,235,205))]
     title=loadfont(56,True); year=loadfont(150,True)
     family=loadfont(30,True); script=calligraphy_font(112); credit_header=calligraphy_font(42); credit_name=calligraphy_font(32); small=loadfont(19)
-    family_heading=loadfont(36,True)\n    couple_font=loadfont(27,True)\n    shawin_script=calligraphy_font(58)
+    family_heading=loadfont(36,True)
+    couple_font=loadfont(27,True)
+    shawin_script=calligraphy_font(58)
     for frame in range(TOTAL):
         t=frame/FPS
         # RGBA overlay keeps every effect pre-rendered into the frame.
