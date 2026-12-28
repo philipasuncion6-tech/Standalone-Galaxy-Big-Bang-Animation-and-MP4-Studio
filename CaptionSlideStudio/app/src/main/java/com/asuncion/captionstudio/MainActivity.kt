@@ -237,6 +237,7 @@ class MainActivity : Activity() {
         setContentView(root)
         caption.setText("Happy New Year 2027")
         applyCaption()
+        restoreLastVideo()
     }
 
     private fun fitVideoToPreview() {
@@ -306,25 +307,48 @@ class MainActivity : Activity() {
                 } catch (_: SecurityException) {
                     // Some document providers grant a temporary read permission only.
                 }
-                selectedVideoUri = uri
-                videoWidth = 0
-                videoHeight = 0
-                video.setVideoURI(uri)
-                video.setOnPreparedListener { player ->
-                    videoWidth = player.videoWidth
-                    videoHeight = player.videoHeight
-                    player.isLooping = true
-                    fitVideoToPreview()
-                    video.start()
-                }
-                video.setOnErrorListener { _, _, _ ->
-                    Toast.makeText(this, "Hindi mabuksan ang video. Subukan ang ibang MP4.", Toast.LENGTH_LONG).show()
-                    true
-                }
+                playSelectedVideo(uri, remember = true)
             }
         }
     }
 
+
+    private fun restoreLastVideo() {
+        val saved = getSharedPreferences("caption_project", MODE_PRIVATE).getString("last_video_uri", null)
+        if (saved.isNullOrBlank()) {
+            Toast.makeText(this, "Pumili ng MP4 background para makita ang preview.", Toast.LENGTH_LONG).show()
+            return
+        }
+        try {
+            playSelectedVideo(Uri.parse(saved), remember = false)
+        } catch (e: Exception) {
+            getSharedPreferences("caption_project", MODE_PRIVATE).edit().remove("last_video_uri").apply()
+            Toast.makeText(this, "Hindi na ma-access ang dating video. Piliin muli ang MP4.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun playSelectedVideo(uri: Uri, remember: Boolean) {
+        selectedVideoUri = uri
+        videoWidth = 0
+        videoHeight = 0
+        video.stopPlayback()
+        video.setOnPreparedListener { player ->
+            videoWidth = player.videoWidth
+            videoHeight = player.videoHeight
+            player.isLooping = true
+            fitVideoToPreview()
+            video.start()
+        }
+        video.setOnErrorListener { _, what, extra ->
+            Toast.makeText(this, "Hindi mabuksan ang MP4 (error " + what + "/" + extra + "). Piliin muli ang video.", Toast.LENGTH_LONG).show()
+            true
+        }
+        video.setVideoURI(uri)
+        if (remember) {
+            getSharedPreferences("caption_project", MODE_PRIVATE).edit()
+                .putString("last_video_uri", uri.toString()).apply()
+        }
+    }
 
     private fun refreshSlidePicker(select: Int = 0) {
         if (!::slidePicker.isInitialized) return
@@ -385,16 +409,7 @@ class MainActivity : Activity() {
             }
             val videoString = data.optString("video", "")
             if (videoString.isNotBlank()) {
-                val uri = Uri.parse(videoString)
-                selectedVideoUri = uri
-                video.setVideoURI(uri)
-                video.setOnPreparedListener { player ->
-                    videoWidth = player.videoWidth
-                    videoHeight = player.videoHeight
-                    player.isLooping = true
-                    fitVideoToPreview()
-                    video.start()
-                }
+                playSelectedVideo(Uri.parse(videoString), remember = true)
             }
             applyCaption()
             Toast.makeText(this, "Project loaded", Toast.LENGTH_SHORT).show()
