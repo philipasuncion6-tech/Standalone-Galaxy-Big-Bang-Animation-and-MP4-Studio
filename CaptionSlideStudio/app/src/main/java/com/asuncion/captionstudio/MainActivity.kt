@@ -344,7 +344,10 @@ class MainActivity : Activity() {
             video.start()
         }
         video.setOnErrorListener { _, what, extra ->
-            Toast.makeText(this, "Hindi mabuksan ang MP4 (error " + what + "/" + extra + "). Piliin muli ang video.", Toast.LENGTH_LONG).show()
+            selectedVideoUri = null
+            getSharedPreferences("caption_project", MODE_PRIVATE).edit().remove("last_video_uri").apply()
+            Toast.makeText(this, "Hindi mabasa ang dating MP4. Piliin muli ang video.", Toast.LENGTH_LONG).show()
+            preview.postDelayed({ pickVideo() }, 900)
             true
         }
         video.setVideoURI(uri)
