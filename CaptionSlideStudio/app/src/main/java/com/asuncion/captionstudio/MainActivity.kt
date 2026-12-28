@@ -304,8 +304,8 @@ class MainActivity : Activity() {
             data?.data?.let { uri: Uri ->
                 try {
                     contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                } catch (_: SecurityException) {
-                    // Some document providers grant a temporary read permission only.
+                } catch (_: Exception) {
+                    // Keep the temporary read grant for this session if persistence is unsupported.
                 }
                 playSelectedVideo(uri, remember = true)
             }
@@ -316,14 +316,18 @@ class MainActivity : Activity() {
     private fun restoreLastVideo() {
         val saved = getSharedPreferences("caption_project", MODE_PRIVATE).getString("last_video_uri", null)
         if (saved.isNullOrBlank()) {
-            Toast.makeText(this, "Pumili ng MP4 background para makita ang preview.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Piliin ang New Year MP4 background para magsimula.", Toast.LENGTH_LONG).show()
+            preview.postDelayed({ pickVideo() }, 500)
             return
         }
         try {
-            playSelectedVideo(Uri.parse(saved), remember = false)
+            val uri = Uri.parse(saved)
+            contentResolver.openFileDescriptor(uri, "r")?.use { } ?: throw IllegalStateException("Video unavailable")
+            playSelectedVideo(uri, remember = false)
         } catch (e: Exception) {
             getSharedPreferences("caption_project", MODE_PRIVATE).edit().remove("last_video_uri").apply()
-            Toast.makeText(this, "Hindi na ma-access ang dating video. Piliin muli ang MP4.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Nawala ang access sa dating MP4. Piliin muli ang New Year video.", Toast.LENGTH_LONG).show()
+            preview.postDelayed({ pickVideo() }, 700)
         }
     }
 
