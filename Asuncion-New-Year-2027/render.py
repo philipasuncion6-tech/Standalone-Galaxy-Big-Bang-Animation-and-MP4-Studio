@@ -429,6 +429,7 @@ def main():
       (120,560,145,13.0,(190,115,255)),(600,560,150,13.0,(100,235,205))]
     title=loadfont(56,True); year=loadfont(150,True)
     family=loadfont(30,True); script=calligraphy_font(112); credit_header=calligraphy_font(42); credit_name=calligraphy_font(32); small=loadfont(19)
+    family_heading=loadfont(36,True)
     for frame in range(TOTAL):
         t=frame/FPS
         # RGBA overlay keeps every effect pre-rendered into the frame.
@@ -481,10 +482,12 @@ def main():
         d.line((360,515,360+36*math.cos(a),515+36*math.sin(a)),fill=(255,120,175,255),width=3)
         d.line((360,515,360+23*math.cos(a+1.1),515+23*math.sin(a+1.1)),fill=(100,245,220,255),width=2)
         d.ellipse((355,510,365,520),fill=(255,230,135,255),outline=(255,255,255,255))
-        # No maroon plaque: Asuncion calligraphy floats directly over the blue scene.
-        animated_calligraphy(im, "Asuncion", script, 610, t)
+        # New Fontilar and Resurrection heading; original Asuncion colors remain unchanged.
+        animated_caption(im,"Fontilar & Resurrection",family_heading,610,t,(255,205,125),2,1.0)
+        # Move the Asuncion and Family lettering lower.
+        animated_calligraphy(im, "Asuncion", script, 700, t)
         d=ImageDraw.Draw(im)
-        animated_caption(im,"F A M I L Y",family,748,t,(255,235,190),1,1.0)
+        animated_caption(im,"F A M I L Y",family,840,t,(255,235,190),1,1.0)
         # Continuously rotating, individually colored family-name slide below the skyline.
         rolling_family_names(im, t)
         # Soft edge vignette, preserving text brightness.
