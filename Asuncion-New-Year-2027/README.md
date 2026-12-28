@@ -12,12 +12,11 @@ A cinematic, pre-rendered New Year greeting video. Python renders the animation 
 - Colorful illuminated skyline and clock motif
 - Realistic layered fireworks, trails, bursts, sparks and a gold finale
 - Synchronized fireworks sound effects
-- Slow, glowing calligraphy slides for the family names:
-  - Jennifer F Asuncion / Philip Asuncion
-  - Laarnie F Resurrection / Jeff Resurrection
-  - Kenneth A Fontilar / Noli Joy Fontilar
-  - Febe Fontilar / James Asuncion
-  - Hannah Fontilar
+- Animated rotating couple and family name captions, shown one at a time:
+  - Philip & Jennifer ♥ James
+  - Jeff & Larnz ♥♥
+  - Kenneth & Joy ♥ Hannah ♥
+  - Febe ♥♥♥ Arsenia
 - Animated captions, shimmer, glow and confetti
 
 ## Requirements
