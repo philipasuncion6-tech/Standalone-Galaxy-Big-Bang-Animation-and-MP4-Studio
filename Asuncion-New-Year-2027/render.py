@@ -560,6 +560,7 @@ def main():
         animated_calligraphy(im, "Asuncion", script, 700, t)
         d=ImageDraw.Draw(im)
         animated_caption(im,"F A M I L Y",family,840,t,(255,235,190),1,1.0)
+        family_couple_signature(im,t,couple_font,shawin_script)
         # Continuously rotating, individually colored family-name slide below the skyline.
         rolling_family_names(im, t)
         # Soft edge vignette, preserving text brightness.
