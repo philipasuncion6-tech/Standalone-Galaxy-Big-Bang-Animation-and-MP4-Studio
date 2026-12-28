@@ -290,7 +290,7 @@ class MainActivity : Activity() {
 
     private fun pickVideo() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-            type = "video/mp4"
+            type = "video/*"
             addCategory(Intent.CATEGORY_OPENABLE)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
         }
@@ -340,8 +340,10 @@ class MainActivity : Activity() {
             videoWidth = player.videoWidth
             videoHeight = player.videoHeight
             player.isLooping = true
-            fitVideoToPreview()
-            video.start()
+            preview.post {
+                fitVideoToPreview()
+                video.start()
+            }
         }
         video.setOnErrorListener { _, what, extra ->
             selectedVideoUri = null
