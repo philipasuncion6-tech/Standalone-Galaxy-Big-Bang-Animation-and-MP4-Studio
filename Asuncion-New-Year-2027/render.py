@@ -137,6 +137,76 @@ def fit_calligraphy(text, max_width, preferred=32, minimum=20):
             return font
     return calligraphy_font(minimum)
 
+def glow_name_segment(im, text, font, x, y, t, color, glow_color=None):
+    """Draw a specified-color name with a pulsing halo and moving highlight."""
+    glow_color = glow_color or color
+    probe = ImageDraw.Draw(im)
+    bb = probe.textbbox((0,0), text, font=font, stroke_width=1)
+    tw, th = bb[2]-bb[0], bb[3]-bb[1]
+    pad = 16
+    mask = Image.new("L",(tw+pad*2,th+pad*2),0)
+    md = ImageDraw.Draw(mask)
+    md.text((pad-bb[0],pad-bb[1]),text,font=font,fill=255,stroke_width=1,stroke_fill=255)
+    bob = int(2*math.sin(t*2.4))
+    x0, y0 = int(x), int(y+bob)
+    pulse = .72 + .28*(.5+.5*math.sin(t*3.2))
+    halo = mask.filter(ImageFilter.GaussianBlur(12)).point(lambda p:int(p*.78*pulse))
+    layer = Image.new("RGBA",mask.size,tuple(glow_color)+(0,))
+    layer.putalpha(halo)
+    im.alpha_composite(layer,(x0,y0))
+    face = Image.new("RGBA",mask.size,tuple(color)+(0,))
+    face.putalpha(mask)
+    im.alpha_composite(face,(x0,y0))
+    # Gold-white travelling glint, clipped to the lettering.
+    glint = Image.new("RGBA",mask.size,(0,0,0,0))
+    gd = ImageDraw.Draw(glint)
+    sx = int(((t*.42+.15)%1.0)*mask.width)
+    gd.rectangle((sx-5,0,sx+5,mask.height),fill=(255,255,220,105))
+    glint.putalpha(ImageChops.multiply(glint.getchannel("A"),mask))
+    im.alpha_composite(glint,(x0,y0))
+    return tw, th
+
+def draw_yellow_tulip(im, x, y, t, scale=1.0):
+    """Small animated golden-yellow tulip ornament with stem and leaves."""
+    d = ImageDraw.Draw(im)
+    sway = 2*math.sin(t*2.1+x*.02)
+    cx = x + sway
+    top = y
+    # stem and two leaves
+    d.line((cx,top+18*scale,cx,top+55*scale),fill=(95,205,125,255),width=max(2,int(3*scale)))
+    d.ellipse((cx-18*scale,top+34*scale,cx-2*scale,top+43*scale),fill=(75,190,105,245))
+    d.ellipse((cx+1*scale,top+41*scale,cx+19*scale,top+50*scale),fill=(95,215,115,245))
+    # tulip cup petals, warm yellow with a luminous center
+    d.ellipse((cx-12*scale,top+3*scale,cx-2*scale,top+25*scale),fill=(255,205,35,255))
+    d.ellipse((cx-5*scale,top, cx+6*scale,top+25*scale),fill=(255,232,75,255))
+    d.ellipse((cx+2*scale,top+3*scale,cx+13*scale,top+25*scale),fill=(255,190,20,255))
+    d.arc((cx-13*scale,top+3*scale,cx+14*scale,top+27*scale),0,180,fill=(255,248,165,255),width=max(1,int(2*scale)))
+
+def family_couple_signature(im, t, bold_font, script_font):
+    """Animated PaFi & Mavi yellow-tulip signature followed by gold ShaWin calligraphy."""
+    left = "PaFi ♥ Mavi &"
+    heart = "♥"
+    left_bb = ImageDraw.Draw(im).textbbox((0,0),left,font=bold_font,stroke_width=1)
+    heart_bb = ImageDraw.Draw(im).textbbox((0,0),heart,font=bold_font)
+    script_bb = ImageDraw.Draw(im).textbbox((0,0),"ShaWin",font=script_font,stroke_width=1)
+    left_w = left_bb[2]-left_bb[0]
+    heart_w = heart_bb[2]-heart_bb[0]
+    script_w = script_bb[2]-script_bb[0]
+    gap = 7
+    total = left_w + gap + heart_w + 3 + script_w + gap + heart_w
+    x = (W-total)//2
+    y = 902
+    glow_name_segment(im,left,bold_font,x,y,t,(255,225,65),(255,190,20))
+    x2 = x+left_w+gap
+    glow_name_segment(im,heart,bold_font,x2,y+2,t,(255,105,165),(255,80,140))
+    x3 = x2+heart_w+3
+    glow_name_segment(im,"ShaWin",script_font,x3,y-13,t,(255,220,125),(255,165,35))
+    x4 = x3+script_w+gap
+    glow_name_segment(im,heart,bold_font,x4,y+2,t,(255,105,165),(255,80,140))
+    # Yellow tulips frame PaFi & Mavi without crowding the lettering.
+    draw_yellow_tulip(im,x-23,y+3,t,.78)
+    draw_yellow_tulip(im,x+left_w+4,y+4,t,.62)
+
 def rolling_family_names(im, t):
     """Show one couple/family line at a time; fade it out before the next line."""
     names = [
@@ -429,7 +499,7 @@ def main():
       (120,560,145,13.0,(190,115,255)),(600,560,150,13.0,(100,235,205))]
     title=loadfont(56,True); year=loadfont(150,True)
     family=loadfont(30,True); script=calligraphy_font(112); credit_header=calligraphy_font(42); credit_name=calligraphy_font(32); small=loadfont(19)
-    family_heading=loadfont(36,True)
+    family_heading=loadfont(36,True)\n    couple_font=loadfont(27,True)\n    shawin_script=calligraphy_font(58)
     for frame in range(TOTAL):
         t=frame/FPS
         # RGBA overlay keeps every effect pre-rendered into the frame.
