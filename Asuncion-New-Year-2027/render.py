@@ -138,28 +138,34 @@ def fit_calligraphy(text, max_width, preferred=32, minimum=20):
     return calligraphy_font(minimum)
 
 def rolling_family_names(im, t):
-    """One colorful rounded name glides up, fades, then the next loops in below the skyline."""
+    """Show one couple/family line at a time; fade it out before the next line."""
     names = [
-        ("Philip", (255,190,70)), ("Jennifer", (255,105,165)),
-        ("Laarnie", (90,220,255)), ("Jeff", (170,125,255)),
-        ("Kenneth", (100,235,175)), ("Noli Joy", (255,145,85)),
-        ("Febe", (255,220,105)), ("James", (105,185,255)),
-        ("Hannah", (235,130,255)),
+        ("Philip & Jennifer ❤️ James", (255,190,70)),
+        ("Jeff & Larnz 💞", (90,220,255)),
+        ("Kenneth & Joy ❤️ Hannah 🌹", (100,235,175)),
+        ("Febe 💜💜💜 Arsenia", (235,130,255)),
     ]
-    slot = 1.45
+    slot = 2.35
     p = t % (slot * len(names))
     idx = int(p // slot)
     local = p - idx*slot
-    fade_in = min(1.0, local/.22)
-    fade_out = min(1.0, max(0.0, (slot-local)/.28))
+    fade_in = min(1.0, local/.32)
+    fade_out = min(1.0, max(0.0, (slot-local)/.42))
     alpha = int(255*fade_in*fade_out)
-    y = int(1080 + (1.0-min(1.0,local/.34))*52 - min(1.0,local/.34)*12)
+    # Gentle rise on entry, then hold; no overlap with the following line.
+    travel = min(1.0, local/.48)
+    y = int(1080 + (1.0-travel)*42 - travel*8)
     label, color = names[idx]
-    font = loadfont(35, True)
+    font = loadfont(31, True)
     d = ImageDraw.Draw(im)
     bb = d.textbbox((0,0), label, font=font, stroke_width=1)
     tw, th = bb[2]-bb[0], bb[3]-bb[1]
-    pad_x, pad_y = 27, 12
+    # Reduce the font if a longer couple line needs extra room.
+    while tw > 630 and getattr(font, "size", 31) > 20:
+        font = loadfont(font.size-1, True)
+        bb = d.textbbox((0,0), label, font=font, stroke_width=1)
+        tw, th = bb[2]-bb[0], bb[3]-bb[1]
+    pad_x, pad_y = 22, 10
     bw, bh = tw+pad_x*2, th+pad_y*2
     x = (W-bw)//2
     glow = Image.new("RGBA", (W,H), (0,0,0,0))
