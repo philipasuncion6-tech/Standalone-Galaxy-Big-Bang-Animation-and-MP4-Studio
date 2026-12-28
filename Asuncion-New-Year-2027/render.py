@@ -247,6 +247,12 @@ def rolling_family_names(im, t):
         ("Jeff & Larnz ♥♥", (90,220,255)),
         ("Kenneth & Joy ♥ Hannah ♥", (100,235,175)),
         ("Febe ♥♥♥ Arsenia", (235,130,255)),
+        ("Lenard & Princess", (255,170,95)),
+        ("Buboy & Jeremy", (90,225,255)),
+        ("Marites & Bebe", (255,125,185)),
+        ("Liit & Gwen & fam", (170,145,255)),
+        ("Jefoy & family", (110,240,175)),
+        ("Kuya Dennis & fam", (255,215,105)),
     ]
     slot = 2.35
     p = t % (slot * len(names))
