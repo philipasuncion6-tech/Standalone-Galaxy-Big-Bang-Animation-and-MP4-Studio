@@ -137,6 +137,46 @@ def fit_calligraphy(text, max_width, preferred=32, minimum=20):
             return font
     return calligraphy_font(minimum)
 
+def rolling_family_names(im, t):
+    """One colorful rounded name glides up, fades, then the next loops in below the skyline."""
+    names = [
+        ("Philip", (255,190,70)), ("Jennifer", (255,105,165)),
+        ("Laarnie", (90,220,255)), ("Jeff", (170,125,255)),
+        ("Kenneth", (100,235,175)), ("Noli Joy", (255,145,85)),
+        ("Febe", (255,220,105)), ("James", (105,185,255)),
+        ("Hannah", (235,130,255)),
+    ]
+    slot = 1.45
+    p = t % (slot * len(names))
+    idx = int(p // slot)
+    local = p - idx*slot
+    fade_in = min(1.0, local/.22)
+    fade_out = min(1.0, max(0.0, (slot-local)/.28))
+    alpha = int(255*fade_in*fade_out)
+    y = int(1080 + (1.0-min(1.0,local/.34))*52 - min(1.0,local/.34)*12)
+    label, color = names[idx]
+    font = loadfont(35, True)
+    d = ImageDraw.Draw(im)
+    bb = d.textbbox((0,0), label, font=font, stroke_width=1)
+    tw, th = bb[2]-bb[0], bb[3]-bb[1]
+    pad_x, pad_y = 27, 12
+    bw, bh = tw+pad_x*2, th+pad_y*2
+    x = (W-bw)//2
+    glow = Image.new("RGBA", (W,H), (0,0,0,0))
+    gd = ImageDraw.Draw(glow)
+    gd.rounded_rectangle((x-5,y-4,x+bw+5,y+bh+4), radius=bh//2,
+                         fill=tuple(color)+(int(alpha*.42),))
+    im.alpha_composite(glow.filter(ImageFilter.GaussianBlur(13)))
+    pill = Image.new("RGBA",(W,H),(0,0,0,0))
+    pd = ImageDraw.Draw(pill)
+    pd.rounded_rectangle((x,y,x+bw,y+bh), radius=bh//2,
+                         fill=(5,28,62,int(alpha*.72)),
+                         outline=tuple(color)+(alpha,), width=3)
+    pd.text((x+pad_x,y+pad_y-bb[1]),label,font=font,
+            fill=tuple(color)+(alpha,),stroke_width=1,
+            stroke_fill=(255,255,255,int(alpha*.65)))
+    im.alpha_composite(pill)
+
 def family_credit_slide(im, t, header_font, name_font):
     """Slowly fade separate, safely fitted family-name lines into the New Year film."""
     slides = [
@@ -236,30 +276,39 @@ def firework(layer, cx, cy, radius, age, color, seed):
         flash = int(220*(1-age/.16))
         d.ellipse((cx-18,cy-18,cx+18,cy+18), fill=(255,250,225,flash))
         d.ellipse((cx-34,cy-34,cx+34,cy+34), outline=(255,235,185,int(flash*.45)), width=3)
-    # Dense outer shell with individually varied comet speeds and curved gravity trails.
-    count = 148
-    progress = min(1.0, age/.72)
+    # Layered chrysanthemum shell: varied velocities, gravity, drag and ember tails.
+    count = 220
+    progress = min(1.0, age/.66)
+    style = seed % 3
     for i in range(count):
-        ang = 2*math.pi*i/count + rng.uniform(-.035,.035)
-        speed = radius*rng.uniform(.64,1.12)
-        drift = rng.uniform(-10,10)
-        px = cx + math.cos(ang)*speed*progress + drift*age
-        py = cy + math.sin(ang)*speed*progress + 46*age*age
-        tail = max(.04, 1.0-age/2.8)
-        tx = px-math.cos(ang)*speed*.19*tail
-        ty = py-math.sin(ang)*speed*.19*tail-8*tail
-        alpha = int(245*fade)
+        ang = 2*math.pi*i/count + rng.uniform(-.022,.022)
+        if style == 0:
+            speed = radius*rng.uniform(.72,1.10)
+        elif style == 1:
+            speed = radius*rng.uniform(.58,1.16)
+        else:
+            speed = radius*rng.uniform(.48,1.18)
+        drag = math.exp(-age*(.24 if style == 1 else .42))
+        vx = math.cos(ang)*speed*drag
+        vy = math.sin(ang)*speed*drag
+        drift = rng.uniform(-8,8)
+        px = cx + vx*progress + drift*age
+        py = cy + vy*progress + (62 if style == 1 else 43)*age*age
+        tail = max(.02, 1.0-age/2.8)
+        tx = px-math.cos(ang)*speed*.16*tail
+        ty = py-math.sin(ang)*speed*.16*tail-5*tail
+        alpha = int(238*fade)
         core = tuple(max(0,min(255,int(v*fade))) for v in color)
-        d.line((tx,ty,px,py), fill=core+(alpha,), width=2 if i%4 else 3)
-        rr = 1 if i%3 else 2
-        d.ellipse((px-rr-2,py-rr-2,px+rr+2,py+rr+2), fill=core+(int(65*fade),))
-        d.ellipse((px-rr,py-rr,px+rr,py+rr), fill=(255, min(255,int(232*fade+20)), min(255,int(175*fade+70)), alpha))
-        # Fine willow sparks peel away and fall under gravity.
-        if i%2 == 0 and age > .28:
-            gx = px + math.sin(i*1.73+age*2)* (5+age*4)
-            gy = py + 9 + age*13
-            d.line((px,py,gx,gy), fill=core+(int(145*fade),), width=1)
-            d.ellipse((gx-1,gy-1,gx+1,gy+1), fill=(255,238,195,int(210*fade)))
+        d.line((tx,ty,px,py), fill=core+(alpha,), width=2 if i%5 else 3)
+        rr = 1 if i%4 else 2
+        d.ellipse((px-rr-2,py-rr-2,px+rr+2,py+rr+2), fill=core+(int(55*fade),))
+        d.ellipse((px-rr,py-rr,px+rr,py+rr), fill=(255, min(255,int(238*fade+15)), min(255,int(185*fade+60)), alpha))
+        if i%2 == 0 and age > .22:
+            gx = px + math.sin(i*1.73+age*2.4)*(4+age*5)
+            gy = py + 8 + age*17
+            d.line((px,py,gx,gy), fill=core+(int(125*fade),), width=1)
+            if i%6 == 0:
+                d.ellipse((gx-1,gy-1,gx+1,gy+1), fill=(255,244,210,int(225*fade)))
     # Secondary inner ring gives the burst depth instead of a flat star shape.
     if age < 1.45:
         inner_fade = int(190*max(0,(1.45-age)/1.0))
@@ -274,6 +323,24 @@ def firework(layer, cx, cy, radius, age, color, seed):
     hr = max(4,int(radius*.23*progress))
     hd.ellipse((cx-hr,cy-hr,cx+hr,cy+hr), fill=tuple(color)+(int(85*fade),))
     layer.alpha_composite(halo.filter(ImageFilter.GaussianBlur(22)))
+
+def draw_firework_rocket(layer, cx, cy, start, t, color):
+    """Draw a rising shell with a bright head, fading sparks and a curved smoke trail."""
+    lead = t - (start - .82)
+    if lead < 0 or lead > .82:
+        return
+    u = lead / .82
+    x = cx + 10*math.sin(u*math.pi*1.4)
+    y = cy + 310*(1-u)
+    d = ImageDraw.Draw(layer)
+    for k in range(15):
+        f = k/15
+        sx = x - 2*math.sin(u*5+k*.22) - f*2
+        sy = y + f*72
+        a = int(175*(1-f)*(1-u*.35))
+        d.ellipse((sx-2,sy-2,sx+2,sy+2), fill=(255,190,105,a))
+    d.ellipse((x-5,y-5,x+5,y+5), fill=(255,250,220,255))
+    d.ellipse((x-10,y-10,x+10,y+10), outline=tuple(color)+(150,), width=2)
 
 def draw_comet(layer, x, y, t, color, phase):
     d=ImageDraw.Draw(layer)
@@ -361,6 +428,7 @@ def main():
         # RGBA overlay keeps every effect pre-rendered into the frame.
         fx=Image.new("RGBA",(W,H),(0,0,0,0))
         for i,(cx,cy,rad,start,col) in enumerate(bursts):
+            draw_firework_rocket(fx,cx,cy,start,t,col)
             firework(fx,cx,cy,rad,t-start,col,2027+i*19)
         # Three diagonal comet launches during the build-up.
         for phase,x,y,col in [(3.1,260,330,(255,90,80)),(5.8,470,410,(90,180,255)),(9.2,360,260,(255,205,85))]:
@@ -412,9 +480,8 @@ def main():
         d=ImageDraw.Draw(im)
         animated_caption(im,"F A M I L Y",family,748,t,(255,235,190),1,1.0)
         family_credit_slide(im, t, credit_header, credit_name)
-        # Footer ornament.
-        d.line((90,1125,630,1125),fill=(150,105,42,220),width=2)
-        animated_caption(im,"LOVE  •  JOY  •  TOGETHERNESS",small,1150,t,(240,205,125),1,.7)
+        # Continuously rotating, individually colored family-name slide below the skyline.
+        rolling_family_names(im, t)
         # Soft edge vignette, preserving text brightness.
         im.convert("RGB").save(os.path.join(FRAME_DIR,f"frame_{frame:04d}.png"),optimize=True)
         if frame%60==0: print(f"Rendered {frame}/{TOTAL} frames",flush=True)
