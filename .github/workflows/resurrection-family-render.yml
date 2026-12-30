@@ -1,0 +1,26 @@
+name: Resurrection Family 2027 MP4
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install renderer and fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-freefont-ttf fonts-dejavu-core
+          python -m pip install --upgrade pillow
+      - name: Render MP4
+        working-directory: Resurrection-Family-2027
+        run: python render.py
+      - name: Upload MP4 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RESURRECTION-FAMILY-2027-MP4
+          path: Resurrection-Family-2027/RESURRECTION-FAMILY-2027.mp4
+          if-no-files-found: error
+          retention-days: 7
