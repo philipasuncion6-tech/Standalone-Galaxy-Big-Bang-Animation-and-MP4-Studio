@@ -241,7 +241,7 @@ def vertical_family_side_label(im, text, side, t, color, glow_color):
 
 
 def rolling_family_names(im, t):
-    """Show one couple/family line at a time; fade it out before the next line."""
+    """Neon-blue animated nameplate with luminous gold lettering and a travelling glint."""
     names = [
         ("Philip & Jennifer ♥ James", (255,190,70)),
         ("Jeff & Larnz ♥♥", (90,220,255)),
@@ -254,43 +254,67 @@ def rolling_family_names(im, t):
         ("Jefoy & family", (110,240,175)),
         ("Kuya Dennis & fam", (255,215,105)),
     ]
-    slot = 1.4  # Fit all ten family credits within the 15-second video.
+    slot = 1.4
     p = t % (slot * len(names))
     idx = int(p // slot)
     local = p - idx*slot
-    fade_in = min(1.0, local/.32)
-    fade_out = min(1.0, max(0.0, (slot-local)/.42))
+    fade_in = min(1.0, local/.30)
+    fade_out = min(1.0, max(0.0, (slot-local)/.38))
     alpha = int(255*fade_in*fade_out)
-    # Gentle rise on entry, then hold; no overlap with the following line.
-    travel = min(1.0, local/.48)
-    y = int(1080 + (1.0-travel)*42 - travel*8)
-    label, color = names[idx]
-    font = loadfont(31, True)
-    d = ImageDraw.Draw(im)
-    bb = d.textbbox((0,0), label, font=font, stroke_width=1)
+    # Smooth upward entrance and slight horizontal drift make the name feel alive.
+    travel = min(1.0, local/.42)
+    y = int(1077 + (1.0-travel)*38 - travel*7)
+    label, accent = names[idx]
+    font = loadfont(32, True)
+    probe = ImageDraw.Draw(im)
+    bb = probe.textbbox((0,0), label, font=font, stroke_width=2)
     tw, th = bb[2]-bb[0], bb[3]-bb[1]
-    # Reduce the font if a longer couple line needs extra room.
-    while tw > 630 and getattr(font, "size", 31) > 20:
+    while tw > 610 and getattr(font, "size", 32) > 20:
         font = loadfont(font.size-1, True)
-        bb = d.textbbox((0,0), label, font=font, stroke_width=1)
+        bb = probe.textbbox((0,0), label, font=font, stroke_width=2)
         tw, th = bb[2]-bb[0], bb[3]-bb[1]
-    pad_x, pad_y = 22, 10
+    pad_x, pad_y = 25, 13
     bw, bh = tw+pad_x*2, th+pad_y*2
-    x = (W-bw)//2
-    glow = Image.new("RGBA", (W,H), (0,0,0,0))
-    gd = ImageDraw.Draw(glow)
-    gd.rounded_rectangle((x-5,y-4,x+bw+5,y+bh+4), radius=bh//2,
-                         fill=tuple(color)+(int(alpha*.42),))
-    im.alpha_composite(glow.filter(ImageFilter.GaussianBlur(13)))
-    pill = Image.new("RGBA",(W,H),(0,0,0,0))
-    pd = ImageDraw.Draw(pill)
+    slide = int((1.0-travel)*48)
+    x = (W-bw)//2 + slide
+    # Deep translucent blue glass plate with an animated electric-blue double rim.
+    panel = Image.new("RGBA", (W,H), (0,0,0,0))
+    pd = ImageDraw.Draw(panel)
+    pulse = .72 + .28*(.5+.5*math.sin(t*4.0))
     pd.rounded_rectangle((x,y,x+bw,y+bh), radius=bh//2,
-                         fill=(5,28,62,int(alpha*.72)),
-                         outline=tuple(color)+(alpha,), width=3)
-    pd.text((x+pad_x,y+pad_y-bb[1]),label,font=font,
-            fill=tuple(color)+(alpha,),stroke_width=1,
-            stroke_fill=(255,255,255,int(alpha*.65)))
-    im.alpha_composite(pill)
+        fill=(2,17,52,int(alpha*.86)),
+        outline=(35,185,255,int(alpha*pulse)), width=3)
+    pd.rounded_rectangle((x+5,y+5,x+bw-5,y+bh-5), radius=max(8,bh//2-5),
+        outline=(85,215,255,int(alpha*.48)), width=1)
+    im.alpha_composite(panel)
+    # Broad cyan neon halo behind the actual letterforms.
+    mask = Image.new("L",(tw+20,th+20),0)
+    md = ImageDraw.Draw(mask)
+    md.text((10-bb[0],10-bb[1]),label,font=font,fill=255,stroke_width=2,stroke_fill=255)
+    glow = mask.filter(ImageFilter.GaussianBlur(12)).point(lambda v:int(v*.92*alpha/255*pulse))
+    halo = Image.new("RGBA",mask.size,(25,165,255,0))
+    halo.putalpha(glow)
+    tx = x+(bw-tw)//2-10
+    ty = y+pad_y-bb[1]-10
+    im.alpha_composite(halo,(tx,ty))
+    # Gold-white face, blue neon outline, with a moving white highlight clipped to the text.
+    lettering = Image.new("RGBA",mask.size,(0,0,0,0))
+    ld = ImageDraw.Draw(lettering)
+    ld.text((10-bb[0],10-bb[1]),label,font=font,
+        fill=(255,224,145,alpha),stroke_width=2,
+        stroke_fill=(65,195,255,int(alpha*.98)))
+    shine = Image.new("RGBA",mask.size,(0,0,0,0))
+    sd = ImageDraw.Draw(shine)
+    sx = int(((t*.55+.08)%1.0)*mask.width)
+    sd.rectangle((sx-7,0,sx+7,mask.height),fill=(255,255,245,int(alpha*.85)))
+    shine.putalpha(ImageChops.multiply(shine.getchannel("A"),mask))
+    lettering = Image.alpha_composite(lettering,shine)
+    im.alpha_composite(lettering,(tx,ty))
+    # Small moving cyan sparks travel along the panel's top and bottom edges.
+    spark_x = x + int(((t*.75)%1.0)*bw)
+    sd2 = ImageDraw.Draw(im)
+    sd2.ellipse((spark_x-3,y-4,spark_x+3,y+2),fill=(160,245,255,alpha))
+    sd2.ellipse((spark_x-2,y+bh-1,spark_x+2,y+bh+3),fill=(90,205,255,int(alpha*.8)))
 
 def family_credit_slide(im, t, header_font, name_font):
     """Slowly fade separate, safely fitted family-name lines into the New Year film."""
